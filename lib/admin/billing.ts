@@ -99,7 +99,7 @@ export function parseBillFormData(formData: FormData) {
 
   return billInputSchema.safeParse({
     customerMode: formData.get("customerMode") === "manual" ? "manual" : "existing",
-    clientId: formData.get("clientId"),
+    clientId: formData.get("clientId") ?? "",
     manualName: formData.get("manualName") ?? "",
     manualCompanyName: formData.get("manualCompanyName") ?? "",
     manualContact: formData.get("manualContact") ?? "",

@@ -125,7 +125,7 @@ export async function createReceiptVoucher(
   const admin = await requirePermission("VOUCHERS", "CREATE");
   const parsed = receiptSchema.safeParse({
     ...readForm(formData),
-    clientId: formData.get("clientId"),
+    clientId: formData.get("clientId") ?? "",
     description: formData.get("description"),
   });
   if (!parsed.success) return actionError(parsed.error.issues);
@@ -205,7 +205,7 @@ export async function updateReceiptVoucher(
   const id = z.string().min(1).max(191).safeParse(voucherId);
   const parsed = receiptSchema.safeParse({
     ...readForm(formData),
-    clientId: formData.get("clientId"),
+    clientId: formData.get("clientId") ?? "",
     description: formData.get("description"),
   });
   if (!id.success) return { error: "This voucher could not be found." };

@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { FormPlaceholders } from "./components/form-placeholders";
 import { RegisterServiceWorker } from "./components/register-service-worker";
 import "./globals.css";
 
@@ -29,7 +28,6 @@ export default function RootLayout({ children }: RootLayoutProps) {
     <html lang="en">
       <body>
         {children}
-        <FormPlaceholders />
         <RegisterServiceWorker />
       </body>
     </html>

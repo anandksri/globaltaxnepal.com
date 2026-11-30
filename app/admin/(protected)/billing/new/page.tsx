@@ -43,13 +43,6 @@ export default async function NewBillPage() {
       <Link className="text-sm font-medium text-secondary hover:text-primary" href="/admin/billing">
         ← All bills
       </Link>
-      {clients.length === 0 ? (
-        <section className="border border-border bg-surface px-5 py-10 text-center">
-          <h2 className="font-semibold text-primary">An active client is required</h2>
-          <p className="mt-1 text-sm text-text-secondary">Add a client before creating a bill.</p>
-          <Link className="button button-primary mt-4" href="/admin/clients/new">Add client</Link>
-        </section>
-      ) : (
         <section className="border border-border bg-surface p-5 sm:p-7">
           <BillForm
             action={createBill}
@@ -58,7 +51,6 @@ export default async function NewBillPage() {
             today={today}
           />
         </section>
-      )}
     </div>
   );
 }

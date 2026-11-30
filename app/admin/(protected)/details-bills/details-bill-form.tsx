@@ -56,9 +56,7 @@ export function DetailsBillForm({
   const [contact, setContact] = useState(initial?.contact ?? "");
   const [workDescription, setWorkDescription] = useState(initial?.workDescription ?? "");
   const [paymentStatus, setPaymentStatus] = useState(initial?.paymentStatus ?? "PENDING");
-  const [customerMode, setCustomerMode] = useState<"existing" | "manual">("existing");
-  const [manualAddress, setManualAddress] = useState("");
-  const [manualPan, setManualPan] = useState("");
+  const [customerMode, setCustomerMode] = useState<"existing" | "manual">(clients.length ? "existing" : "manual");
   const [manualName, setManualName] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -76,9 +74,7 @@ export function DetailsBillForm({
     setContact("");
     setWorkDescription("");
     setPaymentStatus("PENDING");
-    setCustomerMode("existing");
-    setManualAddress("");
-    setManualPan("");
+    setCustomerMode(clients.length ? "existing" : "manual");
     setManualName("");
   }
 
@@ -97,7 +93,7 @@ export function DetailsBillForm({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="form-label" htmlFor="billDate">
-              Date (B.S.) <span className="text-error">*</span>
+              Date (A.D.) <span className="text-error">*</span>
             </label>
             <input
               className="form-control"
@@ -108,7 +104,6 @@ export function DetailsBillForm({
               required
               type="date"
             />
-            <p className="form-hint">Enter the date in Nepali calendar format (YYYY/MM/DD).</p>
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -161,7 +156,7 @@ export function DetailsBillForm({
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="form-label" htmlFor="clientId">Name <span className="text-error">*</span></label>
+            <label className="form-label" htmlFor={customerMode === "existing" ? "clientId" : "manualName"}>Name <span className="text-error">*</span></label>
             {customerMode === "existing" ? (
               <select
                 className="form-control"
@@ -194,7 +189,7 @@ export function DetailsBillForm({
                 value={manualName}
               />
             )}
-            {state.fieldErrors?.clientId && <p className="form-hint form-hint-error">{state.fieldErrors.clientId}</p>}
+            {(customerMode === "existing" ? state.fieldErrors?.clientId : state.fieldErrors?.manualName) && <p className="form-hint form-hint-error">{customerMode === "existing" ? state.fieldErrors?.clientId : state.fieldErrors?.manualName}</p>}
           </div>
           <div>
             <label className="form-label" htmlFor="companyName">Company name</label>
@@ -205,13 +200,14 @@ export function DetailsBillForm({
               name={customerMode === "manual" ? "manualCompanyName" : "companyName"}
               onChange={(event) => setCompanyName(event.target.value)}
               placeholder="Company name"
+              readOnly={customerMode === "existing"}
               value={companyName}
             />
           </div>
-          <div>
+          {customerMode === "existing" && <div>
             <label className="form-label" htmlFor="detailsUserId">User ID</label>
             <input className="form-control" id="detailsUserId" readOnly value={userId} placeholder="User ID" />
-          </div>
+          </div>}
           <div>
             <label className="form-label" htmlFor="detailsContact">Contact</label>
             <input
@@ -221,9 +217,11 @@ export function DetailsBillForm({
               name={customerMode === "manual" ? "manualContact" : "contact"}
               onChange={(event) => setContact(event.target.value)}
               placeholder="Contact number"
+              readOnly={customerMode === "existing"}
               value={contact}
             />
           </div>
+          {customerMode === "existing" && <p className="form-hint sm:col-span-2">Customer details are read-only here. Edit them in Client management.</p>}
           <div>
             <label className="form-label" htmlFor="accountPassword">Password</label>
             <div className="relative">

@@ -68,14 +68,14 @@ export function BillForm({
   const [state, formAction, isPending] = useActionState(action, {});
   const [clientId, setClientId] = useState(initial?.clientId ?? "");
   const [items, setItems] = useState<BillItemValue[]>(
-    initial?.items ?? [{ ...blankItem }, { ...blankItem }, { ...blankItem }],
+    initial?.items ?? [{ ...blankItem }],
   );
   const [discount] = useState(initial?.discount ?? "0.00");
   const [vatApplied] = useState(initial?.vatApplied ?? false);
   const [vatRate] = useState(initial?.vatRate ?? "0.00");
   const [useCustomNumber, setUseCustomNumber] = useState(Boolean(initial?.clientId && billNumber));
   const [customBillNumber, setCustomBillNumber] = useState(billNumber ?? "");
-  const [customerMode, setCustomerMode] = useState<"existing" | "manual">("existing");
+  const [customerMode, setCustomerMode] = useState<"existing" | "manual">(clients.length ? "existing" : "manual");
   const [manualName, setManualName] = useState("");
   const [manualCompanyName, setManualCompanyName] = useState("");
   const [manualContact, setManualContact] = useState("");
@@ -122,10 +122,10 @@ export function BillForm({
   function clearForm() {
     formRef.current?.reset();
     setClientId("");
-    setItems([{ ...blankItem }, { ...blankItem }, { ...blankItem }]);
+    setItems([{ ...blankItem }]);
     setUseCustomNumber(false);
     setCustomBillNumber("");
-    setCustomerMode("existing");
+    setCustomerMode(clients.length ? "existing" : "manual");
     setManualName("");
     setManualCompanyName("");
     setManualContact("");
@@ -153,7 +153,7 @@ export function BillForm({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="form-label" htmlFor="billDate">
-              Date (B.S.) <span className="text-error">*</span>
+              Date (A.D.) <span className="text-error">*</span>
             </label>
             <input
               className="form-control"
@@ -164,7 +164,6 @@ export function BillForm({
               required
               type="date"
             />
-            <p className="form-hint">Enter the date in Nepali calendar format (YYYY/MM/DD).</p>
           </div>
           <div>
             <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -221,7 +220,7 @@ export function BillForm({
         </div>
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="form-label" htmlFor="clientId">Name</label>
+            <label className="form-label" htmlFor={customerMode === "existing" ? "clientId" : "manualName"}>Name</label>
             {customerMode === "existing" ? (
               <select
                 className="form-control"
@@ -248,7 +247,7 @@ export function BillForm({
                 value={manualName}
               />
             )}
-            {state.fieldErrors?.clientId && <p className="form-hint form-hint-error">{state.fieldErrors.clientId}</p>}
+            {(customerMode === "existing" ? state.fieldErrors?.clientId : state.fieldErrors?.manualName) && <p className="form-hint form-hint-error">{customerMode === "existing" ? state.fieldErrors?.clientId : state.fieldErrors?.manualName}</p>}
           </div>
           <div>
             <label className="form-label" htmlFor="customerAddress">Address</label>
@@ -282,11 +281,12 @@ export function BillForm({
               <input className="form-control" id="customerPan" name="manualPan" maxLength={20} onChange={(event) => setManualPan(event.target.value)} placeholder="PAN (optional)" value={manualPan} />
             )}
           </div>
-          <div>
+          {customerMode === "existing" && <div>
             <label className="form-label" htmlFor="customerUserId">User ID</label>
-            <input className="form-control" id="customerUserId" placeholder="User ID (optional)" readOnly value={clientId} />
-          </div>
+            <input className="form-control" id="customerUserId" placeholder="Assigned automatically" readOnly value={clientId} />
+          </div>}
         </div>
+        {customerMode === "existing" && <p className="form-hint mt-3">Customer details are read-only here. Edit them in Client management.</p>}
       </section>
 
       <section className="rounded-lg border border-border bg-surface p-5 sm:p-6" aria-labelledby="bill-items-title">

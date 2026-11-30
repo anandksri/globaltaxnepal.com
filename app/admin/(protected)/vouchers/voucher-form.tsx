@@ -21,13 +21,6 @@ type ClientOption = {
   address?: string | null;
 };
 
-type BillOption = {
-  id: string;
-  billNumber: string;
-  clientId: string;
-  totalAmount: string;
-};
-
 type VoucherInitial = {
   voucherDate: string;
   amount: string;
@@ -45,20 +38,17 @@ export function VoucherForm({
   kind,
   currencyCode,
   clients = [],
-  bills = [],
   initial,
 }: {
   action: BoundAction;
   kind: "receipt" | "payment";
   currencyCode: string;
   clients?: ClientOption[];
-  bills?: BillOption[];
   initial?: VoucherInitial;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const [clientId, setClientId] = useState(initial?.clientId ?? "");
   const [amountReceived, setAmountReceived] = useState(initial?.amount ?? "0.00");
-  const [linkedBillId, setLinkedBillId] = useState("");
   const [useCustomNumber, setUseCustomNumber] = useState(Boolean(initial?.voucherNumber));
   const [customVoucherNumber, setCustomVoucherNumber] = useState(initial?.voucherNumber ?? "");
   const [paymentAmount, setPaymentAmount] = useState(initial?.amount ?? "0.00");
@@ -66,7 +56,9 @@ export function VoucherForm({
   const [paymentPurpose, setPaymentPurpose] = useState(initial?.purpose ?? "");
   const [paymentMethod, setPaymentMethod] = useState(initial?.method ?? "CASH");
   const [voucherDate, setVoucherDate] = useState(initial?.voucherDate ?? new Date().toISOString().slice(0, 10));
-  const [customerMode, setCustomerMode] = useState<"existing" | "manual">("existing");
+  const [customerMode, setCustomerMode] = useState<"existing" | "manual">(
+    clients.length === 0 || (kind === "payment" && !!initial?.payeeName && !clients.some((client) => client.displayName === initial.payeeName)) ? "manual" : "existing",
+  );
   const [manualName, setManualName] = useState("");
   const [manualCompanyName, setManualCompanyName] = useState("");
   const [manualContact, setManualContact] = useState("");
@@ -85,17 +77,10 @@ export function VoucherForm({
       ].filter(Boolean).join(", ")
     : "";
 
-  const availableBills = bills.filter((bill) => !clientId || bill.clientId === clientId);
-  const linkedBill = availableBills.find((bill) => bill.id === linkedBillId);
-  const dueAmount = linkedBill
-    ? Math.max(Number(linkedBill.totalAmount) - Number(amountReceived || "0"), 0)
-    : 0;
-
   function clearForm() {
     formRef.current?.reset();
     setClientId("");
     setAmountReceived("0.00");
-    setLinkedBillId("");
     setUseCustomNumber(false);
     setCustomVoucherNumber("");
     setPaymentAmount("0.00");
@@ -103,7 +88,7 @@ export function VoucherForm({
     setPaymentPurpose("");
     setPaymentMethod("CASH");
     setVoucherDate(new Date().toISOString().slice(0, 10));
-    setCustomerMode("existing");
+    setCustomerMode(clients.length ? "existing" : "manual");
     setManualName("");
     setManualCompanyName("");
     setManualContact("");
@@ -126,7 +111,7 @@ export function VoucherForm({
           </h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="voucherDate">Date (B.S.) <span className="text-error">*</span></label>
+              <label className="form-label" htmlFor="voucherDate">Date (A.D.) <span className="text-error">*</span></label>
               <input
                 className="form-control"
                 defaultValue={initial?.voucherDate ?? new Date().toISOString().slice(0, 10)}
@@ -136,7 +121,6 @@ export function VoucherForm({
                 required
                 type="date"
               />
-              <p className="form-hint">Enter the date in Nepali calendar format (YYYY/MM/DD).</p>
             </div>
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -160,7 +144,7 @@ export function VoucherForm({
                   <input
                     className="form-control bg-background text-text-secondary"
                     readOnly
-                    value={initial?.voucherNumber ?? "83080601"}
+                    value={initial?.voucherNumber ?? "Automatically assigned"}
                   />
                   <input name="customVoucherNumber" type="hidden" value="" />
                 </>
@@ -195,16 +179,13 @@ export function VoucherForm({
           </div>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="voucherClient">Name</label>
+              <label className="form-label" htmlFor={customerMode === "existing" ? "voucherClient" : "manualVoucherName"}>Name</label>
               {customerMode === "existing" ? (
                 <select
                   className="form-control"
                   id="voucherClient"
                   name="clientId"
-                  onChange={(event) => {
-                    setClientId(event.target.value);
-                    setLinkedBillId("");
-                  }}
+                  onChange={(event) => setClientId(event.target.value)}
                   required
                   value={clientId}
                 >
@@ -225,7 +206,7 @@ export function VoucherForm({
                   value={manualName}
                 />
               )}
-              {state.fieldErrors?.clientId && <p className="form-hint form-hint-error">{state.fieldErrors.clientId}</p>}
+              {(customerMode === "existing" ? state.fieldErrors?.clientId : state.fieldErrors?.manualName) && <p className="form-hint form-hint-error">{customerMode === "existing" ? state.fieldErrors?.clientId : state.fieldErrors?.manualName}</p>}
             </div>
             <div>
               <label className="form-label" htmlFor="receiptCustomerAddress">Address</label>
@@ -259,17 +240,19 @@ export function VoucherForm({
                 <input className="form-control" id="receiptCustomerPan" name="manualPan" maxLength={20} onChange={(event) => setManualPan(event.target.value)} placeholder="PAN (optional)" value={manualPan} />
               )}
             </div>
-            <div>
+            {customerMode === "existing" && <div>
               <label className="form-label" htmlFor="receiptCustomerUserId">User ID</label>
-              <input className="form-control" id="receiptCustomerUserId" placeholder="User ID (optional)" readOnly value={clientId} />
-            </div>
+              <input className="form-control" id="receiptCustomerUserId" placeholder="Assigned automatically" readOnly value={clientId} />
+            </div>}
           </div>
+          {customerMode === "existing" && <p className="form-hint mt-3">Customer details are read-only here. Edit them in Client management.</p>}
         </section>
 
         <section className="rounded-lg border border-border bg-surface p-5 sm:p-6" aria-labelledby="receipt-payment-details">
           <h2 className="text-lg font-semibold text-primary" id="receipt-payment-details">
             <span className="mr-3 text-text-secondary">02</span>Payment details
           </h2>
+          <p className="form-hint mt-2">To record a payment against a bill, use Record payment on the bill page.</p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
               <label className="form-label" htmlFor="voucherAmount">Amount received <span className="text-error">*</span></label>
@@ -285,30 +268,6 @@ export function VoucherForm({
                 value={amountReceived}
               />
               {state.fieldErrors?.amount && <p className="form-hint form-hint-error">{state.fieldErrors.amount}</p>}
-            </div>
-            <div>
-              <label className="form-label" htmlFor="dueAmount">Due amount</label>
-              <input
-                className="form-control"
-                id="dueAmount"
-                readOnly
-                value={linkedBill ? dueAmount.toFixed(2) : "0.00"}
-              />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="linkedBill">Link to a normal bill <span className="font-normal text-text-secondary">(optional)</span></label>
-              <select
-                className="form-control"
-                id="linkedBill"
-                name="linkedBillId"
-                onChange={(event) => setLinkedBillId(event.target.value)}
-                value={linkedBillId}
-              >
-                <option value="">No linked bill</option>
-                {availableBills.map((bill) => (
-                  <option key={bill.id} value={bill.id}>{bill.billNumber}</option>
-                ))}
-              </select>
             </div>
             <div>
               <label className="form-label" htmlFor="voucherMethod">Payment method</label>
@@ -365,7 +324,7 @@ export function VoucherForm({
           </h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="voucherDate">Date (B.S.) <span className="text-error">*</span></label>
+              <label className="form-label" htmlFor="voucherDate">Date (A.D.) <span className="text-error">*</span></label>
               <input
                 className="form-control"
                 id="voucherDate"
@@ -376,7 +335,6 @@ export function VoucherForm({
                 type="date"
                 value={voucherDate}
               />
-              <p className="form-hint">Enter the date in Nepali calendar format (YYYY/MM/DD).</p>
             </div>
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-3">
@@ -395,7 +353,7 @@ export function VoucherForm({
                 />
               ) : (
                 <>
-                  <input className="form-control bg-background text-text-secondary" readOnly value={initial?.voucherNumber ?? "83080601"} />
+                  <input className="form-control bg-background text-text-secondary" readOnly value={initial?.voucherNumber ?? "Automatically assigned"} />
                   <input name="customVoucherNumber" type="hidden" value="" />
                 </>
               )}
@@ -458,26 +416,6 @@ export function VoucherForm({
               )}
               {state.fieldErrors?.payeeName && <p className="form-hint form-hint-error">{state.fieldErrors.payeeName}</p>}
             </div>
-            <div>
-              <label className="form-label" htmlFor="paymentCustomerAddress">Address</label>
-              <input className="form-control" id="paymentCustomerAddress" placeholder="Street, city" readOnly />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="paymentCustomerCompany">Company name</label>
-              <input className="form-control" id="paymentCustomerCompany" placeholder="Company (optional)" readOnly />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="paymentCustomerPhone">Contact number</label>
-              <input className="form-control" id="paymentCustomerPhone" placeholder="98XXXXXXXX" readOnly />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="paymentCustomerPan">PAN number</label>
-              <input className="form-control" id="paymentCustomerPan" placeholder="PAN (optional)" readOnly />
-            </div>
-            <div>
-              <label className="form-label" htmlFor="paymentCustomerUserId">User ID</label>
-              <input className="form-control" id="paymentCustomerUserId" placeholder="User ID (optional)" readOnly />
-            </div>
           </div>
         </section>
 
@@ -500,19 +438,6 @@ export function VoucherForm({
                 value={paymentAmount}
               />
               {state.fieldErrors?.amount && <p className="form-hint form-hint-error">{state.fieldErrors.amount}</p>}
-            </div>
-            <div>
-              <label className="form-label" htmlFor="dueAmount">Due amount</label>
-              <input className="form-control" id="dueAmount" readOnly value="0.00" />
-            </div>
-            <div className="sm:col-span-2">
-              <label className="form-label" htmlFor="linkedNormalBill">Link to a normal bill <span className="font-normal text-text-secondary">(optional)</span></label>
-              <select className="form-control" id="linkedNormalBill" name="linkedBillId" defaultValue="">
-                <option value="">No linked bill</option>
-                {bills.map((bill) => (
-                  <option key={bill.id} value={bill.id}>{bill.billNumber}</option>
-                ))}
-              </select>
             </div>
             <div>
               <label className="form-label" htmlFor="voucherMethod">Payment method</label>
@@ -577,10 +502,9 @@ export function VoucherForm({
             </div>
           </div>
           <div className="mt-4 flex justify-between gap-3">
-            <span>BILL NO. 3</span>
-            <span className="text-right">Document no.<br />{customVoucherNumber || initial?.voucherNumber || "83080601"}</span>
+            <span className="text-right">Document no.<br />{(useCustomNumber && customVoucherNumber) || initial?.voucherNumber || "Automatically assigned"}</span>
           </div>
-          <p className="mt-1 text-right">Date (B.S.)<br />{voucherDate || "-"}</p>
+          <p className="mt-1 text-right">Date (A.D.)<br />{voucherDate || "-"}</p>
           <div className="mt-5 border-b border-border pb-3">
             <p>Billed to</p>
             <p className="mt-1 font-semibold text-primary">{payeeName || "Customer name"}</p>

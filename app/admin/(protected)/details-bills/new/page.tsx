@@ -33,13 +33,6 @@ export default async function NewDetailsBillPage() {
   return (
     <div className="mx-auto max-w-6xl space-y-5">
       <Link className="text-sm font-medium text-secondary hover:text-primary" href="/admin/details-bills">← All details bills</Link>
-      {clients.length === 0 ? (
-        <section className="border border-border bg-surface px-5 py-10 text-center">
-          <h2 className="font-semibold text-primary">An active client is required</h2>
-          <p className="mt-1 text-sm text-text-secondary">Add a client before creating a details bill.</p>
-          <Link className="button button-primary mt-4" href="/admin/clients/new">Add client</Link>
-        </section>
-      ) : (
         <section className="border border-border bg-surface p-5 sm:p-7">
           <DetailsBillForm
             action={createDetailsBill}
@@ -47,7 +40,6 @@ export default async function NewDetailsBillPage() {
             today={new Date().toISOString().slice(0, 10)}
           />
         </section>
-      )}
     </div>
   );
 }

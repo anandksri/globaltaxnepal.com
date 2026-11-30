@@ -100,9 +100,8 @@ async function buildBillData(
   status: BillStatus,
   allowedInactiveClientId?: string,
 ) {
-  let client = await getBillSnapshot(transaction, clientId);
-  if (parsed.customerMode === "manual") {
-    client = await transaction.client.create({
+  const client = parsed.customerMode === "manual"
+    ? await transaction.client.create({
       data: {
         type: parsed.manualPan ? "BUSINESS" : "INDIVIDUAL",
         displayName: parsed.manualName,
@@ -129,8 +128,8 @@ async function buildBillData(
         vatNumber: true,
         isActive: true,
       },
-    });
-  }
+    })
+    : await getBillSnapshot(transaction, clientId);
   if (!client || (!client.isActive && client.id !== allowedInactiveClientId)) {
     throw new Error("BILL_CLIENT_UNAVAILABLE");
   }

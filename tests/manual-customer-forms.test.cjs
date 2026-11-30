@@ -1,0 +1,176 @@
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const Module = require("node:module");
+const path = require("node:path");
+const test = require("node:test");
+const ts = require("typescript");
+const vm = require("node:vm");
+
+function compile(file) {
+  const filename = path.join(__dirname, "..", file);
+  return {
+    filename,
+    code: ts.transpileModule(fs.readFileSync(filename, "utf8"), {
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+    }).outputText,
+  };
+}
+
+const billingSource = compile("lib/admin/billing.ts");
+const billingModule = new Module(billingSource.filename, module);
+billingModule.filename = billingSource.filename;
+billingModule.paths = Module._nodeModulePaths(path.dirname(billingSource.filename));
+billingModule._compile(billingSource.code, billingSource.filename);
+
+function loadActions(file, transaction) {
+  const { code } = compile(file);
+  const exports = {};
+  const mocks = {
+    "@prisma/client": require("@prisma/client"),
+    "next/cache": { revalidatePath() {} },
+    "next/navigation": { redirect: (url) => { throw new Error(`NEXT_REDIRECT ${url}`); } },
+    "@/lib/admin/billing": billingModule.exports,
+    "@/lib/admin/auth": { requirePermission: async () => ({ id: "admin" }) },
+    "@/lib/admin/sensitive-data": { encryptSensitiveText: () => null },
+    "@/lib/prisma": { prisma: { $transaction: (callback) => callback(transaction) } },
+  };
+  vm.runInNewContext(code, {
+    exports,
+    require: (id) => Object.hasOwn(mocks, id) ? mocks[id] : require(id),
+    console,
+    Error,
+    Date,
+  });
+  return exports;
+}
+
+function mockTransaction() {
+  const calls = [];
+  const client = {
+    id: "client-1",
+    displayName: "Manual Customer",
+    contactPerson: null,
+    email: null,
+    phone: null,
+    province: null,
+    district: null,
+    municipality: null,
+    wardNumber: null,
+    streetAddress: null,
+    address: null,
+    panNumber: null,
+    vatRegistered: false,
+    vatNumber: null,
+    isActive: true,
+  };
+  const tx = {
+    client: {
+      create: async ({ data }) => { calls.push(["client", data]); return client; },
+      findUnique: async ({ where }) => { calls.push(["findClient", where]); return client; },
+    },
+    companySettings: { findUnique: async () => ({ currencyCode: "NPR" }) },
+    bill: { create: async ({ data }) => { calls.push(["bill", data]); return { id: "bill-1", billNumber: data.billNumber }; } },
+    receiptVoucher: {
+      create: async ({ data }) => { calls.push(["receipt", data]); return { id: "receipt-1", voucherNumber: data.voucherNumber }; },
+      findUnique: async () => ({ clientId: client.id, voucherNumber: "RV-1", incomeRecord: null }),
+      update: async ({ data }) => { calls.push(["receiptUpdate", data]); },
+    },
+    activityLog: { create: async () => {} },
+  };
+  return { tx, calls };
+}
+
+function billForm(mode) {
+  const data = new FormData();
+  for (const [key, value] of Object.entries({
+    customerMode: mode,
+    manualName: "Manual Customer",
+    billDate: "2026-11-30",
+    customBillNumber: "B-1",
+    itemDescription: "Service",
+    itemQuantity: "1",
+    itemUnit: "year",
+    itemRate: "100",
+  })) data.set(key, value);
+  if (mode === "existing") data.set("clientId", "client-1");
+  return data;
+}
+
+function receiptForm(mode) {
+  const data = new FormData();
+  for (const [key, value] of Object.entries({
+    customerMode: mode,
+    manualName: "Manual Customer",
+    voucherDate: "2026-11-30",
+    amount: "100",
+    method: "CASH",
+    description: "",
+    customVoucherNumber: "RV-1",
+  })) data.set(key, value);
+  if (mode === "existing") data.set("clientId", "client-1");
+  return data;
+}
+
+test("manual bill forms accept the absent client field; existing customers still require one", () => {
+  assert.equal(billingModule.exports.parseBillFormData(billForm("manual")).success, true);
+  const missing = billForm("existing");
+  missing.delete("clientId");
+  const result = billingModule.exports.parseBillFormData(missing);
+  assert.equal(result.success, false);
+  assert.equal(result.error.issues[0].message, "Select a client.");
+});
+
+for (const [file, action] of [
+  ["app/admin/(protected)/billing/actions.ts", "createBill"],
+  ["app/admin/(protected)/details-bills/actions.ts", "createDetailsBill"],
+]) {
+  test(`${action} saves a manual customer without looking up an empty client ID`, async () => {
+    const { tx, calls } = mockTransaction();
+    const actions = loadActions(file, tx);
+    await assert.rejects(actions[action]({}, billForm("manual")), /NEXT_REDIRECT/);
+    assert.equal(calls.some(([kind]) => kind === "findClient"), false);
+    assert.equal(calls.find(([kind]) => kind === "bill")[1].clientId, "client-1");
+  });
+}
+
+test("receipt creation and update save manual customers and validate existing customer selection", async () => {
+  const { tx, calls } = mockTransaction();
+  const actions = loadActions("app/admin/(protected)/vouchers/actions.ts", tx);
+  await assert.rejects(actions.createReceiptVoucher({}, receiptForm("manual")), /NEXT_REDIRECT/);
+  await assert.rejects(actions.updateReceiptVoucher("receipt-1", {}, receiptForm("manual")), /NEXT_REDIRECT/);
+  assert.equal(calls.filter(([kind]) => kind === "client").length, 2);
+  assert.equal(calls.find(([kind]) => kind === "receipt")[1].clientId, "client-1");
+  assert.equal(calls.find(([kind]) => kind === "receiptUpdate")[1].clientId, "client-1");
+
+  const missing = receiptForm("existing");
+  missing.delete("clientId");
+  const result = await actions.createReceiptVoucher({}, missing);
+  assert.equal(result.fieldErrors.clientId, "Select a client.");
+
+  await assert.rejects(actions.createReceiptVoucher({}, receiptForm("existing")), /NEXT_REDIRECT/);
+  assert.equal(calls.filter(([kind]) => kind === "findClient").length, 1);
+});
+
+test("forms without clients offer manual entry instead of an empty client selector", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  for (const [file, component, props] of [
+    ["app/admin/(protected)/billing/bill-form.tsx", "BillForm", { currencyCode: "NPR", today: "2026-11-30" }],
+    ["app/admin/(protected)/details-bills/details-bill-form.tsx", "DetailsBillForm", { today: "2026-11-30" }],
+    ["app/admin/(protected)/vouchers/voucher-form.tsx", "VoucherForm", { kind: "receipt", currencyCode: "NPR" }],
+  ]) {
+    const source = compile(file);
+    const loaded = new Module(source.filename, module);
+    loaded.filename = source.filename;
+    loaded.paths = Module._nodeModulePaths(path.dirname(source.filename));
+    loaded.require = (id) => id === "@/lib/admin/billing" ? billingModule.exports : Module.prototype.require.call(loaded, id);
+    loaded._compile(source.code, source.filename);
+    const html = renderToStaticMarkup(React.createElement(loaded.exports[component], {
+      ...props,
+      clients: [],
+      action: async () => ({}),
+    }));
+    assert.match(html, /name="manualName"/);
+    assert.doesNotMatch(html, /name="clientId"/);
+  }
+});
