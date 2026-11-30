@@ -32,7 +32,7 @@ function getFieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
 
 const optionalDocumentText = (max: number) =>
   z.preprocess(
-    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    (value) => (value == null || (typeof value === "string" && value.trim() === "") ? undefined : value),
     z.string().trim().max(max).optional(),
   );
 
@@ -107,7 +107,7 @@ export async function createClient(
     fileValues.length !== titleValues.length ||
     fileValues.length !== categoryValues.length ||
     fileValues.length !== dateValues.length ||
-    fileValues.some((value) => !(value instanceof File)) ||
+    fileValues.some((value) => !(value instanceof File) && value !== "") ||
     titleValues.some((value) => typeof value !== "string") ||
     categoryValues.some((value) => typeof value !== "string") ||
     dateValues.some((value) => typeof value !== "string")

@@ -1,7 +1,7 @@
 "use client";
 
 import { Plus, Upload, X } from "lucide-react";
-import { useActionState, useRef, useState } from "react";
+import { startTransition, useActionState, useRef, useState } from "react";
 import type { ClientActionState } from "./actions";
 
 export type ClientFormValues = {
@@ -156,9 +156,33 @@ export function ClientForm({
     Record<number, string>
   >({});
   const nextDocumentInputId = useRef(documentUploadCategories.length);
+  const documentFileInputs = useRef<Record<number, HTMLInputElement | null>>({});
 
   return (
-    <form action={formAction} className="space-y-7">
+    <form
+      action={formAction}
+      className="space-y-7"
+      onSubmit={allowDocumentUpload ? (event) => {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        const files = formData.getAll("documentFiles");
+        const titles = formData.getAll("documentTitles");
+        const categories = formData.getAll("documentCategories");
+        const dates = formData.getAll("documentDates");
+        for (const name of ["documentFiles", "documentTitles", "documentCategories", "documentDates"]) {
+          formData.delete(name);
+        }
+        files.forEach((file, index) => {
+          if (file instanceof File && file.name) {
+            formData.append("documentFiles", file);
+            formData.append("documentTitles", titles[index]);
+            formData.append("documentCategories", categories[index]);
+            formData.append("documentDates", dates[index]);
+          }
+        });
+        startTransition(() => formAction(formData));
+      } : undefined}
+    >
       <section aria-labelledby="basic-info-heading">
         <h2
           className="border-b border-border pb-3 text-base font-semibold text-primary"
@@ -170,7 +194,7 @@ export function ClientForm({
           <div className="mt-4">
             <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
               <h3 className="text-sm font-semibold text-primary">
-                Client documents
+                Client documents <span className="font-normal text-text-secondary">(optional)</span>
               </h3>
               <p className="text-xs text-text-secondary">
                 Up to 10 files and 10 MB total
@@ -194,11 +218,7 @@ export function ClientForm({
                         const selectedFile = selectedDocumentFiles[slot.id];
                         return (
                           <div className="space-y-2" key={slot.id}>
-                            <input
-                              name="documentCategories"
-                              type="hidden"
-                              value={slot.category}
-                            />
+                            <input name="documentCategories" type="hidden" value={slot.category} />
                             <div className="flex items-start gap-2">
                               <label
                                 className="flex min-h-28 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-secondary/50 bg-surface px-3 py-4 text-center transition-colors hover:border-secondary hover:bg-secondary/5"
@@ -223,25 +243,36 @@ export function ClientForm({
                                   name="documentFiles"
                                   onChange={(event) => {
                                     const fileName = event.currentTarget.files?.[0]?.name;
-                                    if (fileName) {
-                                      setSelectedDocumentFiles((current) => ({
-                                        ...current,
-                                        [slot.id]: fileName,
-                                      }));
-                                    }
+                                    setSelectedDocumentFiles((current) => {
+                                      const next = { ...current };
+                                      if (fileName) next[slot.id] = fileName;
+                                      else delete next[slot.id];
+                                      return next;
+                                    });
                                   }}
+                                  ref={(element) => { documentFileInputs.current[slot.id] = element; }}
                                   type="file"
                                 />
                               </label>
-                              {categorySlots.length > 1 && (
+                              {(selectedFile || categorySlots.length > 1) && (
                                 <button
                                   aria-label={`Remove ${label} file`}
                                   className="button button-secondary !px-2.5"
-                                  onClick={() =>
-                                    setDocumentInputs((current) =>
-                                      current.filter(({ id }) => id !== slot.id),
-                                    )
-                                  }
+                                  onClick={() => {
+                                    if (categorySlots.length > 1) {
+                                      setDocumentInputs((current) =>
+                                        current.filter(({ id }) => id !== slot.id),
+                                      );
+                                    } else {
+                                      const input = documentFileInputs.current[slot.id];
+                                      if (input) input.value = "";
+                                    }
+                                    setSelectedDocumentFiles((current) => {
+                                      const next = { ...current };
+                                      delete next[slot.id];
+                                      return next;
+                                    });
+                                  }}
                                   type="button"
                                 >
                                   <X aria-hidden="true" size={16} />
@@ -279,16 +310,8 @@ export function ClientForm({
                               </div>
                             ) : (
                               <>
-                                <input
-                                  name="documentTitles"
-                                  type="hidden"
-                                  value=""
-                                />
-                                <input
-                                  name="documentDates"
-                                  type="hidden"
-                                  value=""
-                                />
+                                <input name="documentTitles" type="hidden" value="" />
+                                <input name="documentDates" type="hidden" value="" />
                               </>
                             )}
                           </div>
