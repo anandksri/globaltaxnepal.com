@@ -194,13 +194,13 @@ export default async function ClientsPage({
                   <td className="whitespace-nowrap px-4 py-3 text-text-secondary">
                     {client.type === "BUSINESS" ? "Business" : "Individual"}
                   </td>
-                  <td className="px-4 py-3 text-text-secondary">
+                  <td className="whitespace-nowrap px-4 py-3 text-text-secondary">
                     {client.panNumber || "—"}
                   </td>
-                  <td className="px-4 py-3 text-text-secondary">
+                  <td className="whitespace-nowrap px-4 py-3 text-text-secondary">
                     {client.phone || "—"}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3">
                     <span
                       className={`inline-flex items-center gap-2 text-xs font-medium ${
                         client.isActive ? "text-success" : "text-text-secondary"
@@ -218,13 +218,13 @@ export default async function ClientsPage({
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <Link
-                        className="font-medium text-secondary hover:text-primary"
+                        className="shrink-0 whitespace-nowrap font-medium text-secondary hover:text-primary"
                         href={`/admin/clients/${client.id}`}
                       >
                         View
                       </Link>
                       <Link
-                        className="font-medium text-secondary hover:text-primary"
+                        className="shrink-0 whitespace-nowrap font-medium text-secondary hover:text-primary"
                         href={`/admin/clients/${client.id}/edit`}
                       >
                         Edit
@@ -233,6 +233,7 @@ export default async function ClientsPage({
                         <DeleteClientButton
                           action={deleteClient.bind(null, client.id)}
                           clientName={client.displayName}
+                          compact
                         />
                       )}
                     </div>
