@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deactivateClient } from "./actions";
-import { DeactivateClientButton } from "./deactivate-client-button";
+import { deleteClient } from "./actions";
+import { DeleteClientButton } from "./delete-client-button";
 import { getClientIdLabel } from "@/lib/admin/clients";
+import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
 import { Prisma, type ClientType } from "@prisma/client";
 
@@ -37,6 +38,10 @@ export default async function ClientsPage({
   searchParams: SearchParams;
 }) {
   const params = await searchParams;
+  const admin = await requirePermission("CLIENTS", "VIEW");
+  const canDelete = admin.roleName === "SUPER_ADMIN" || admin.permissions.some(
+    (permission) => permission.module === "CLIENTS" && permission.action === "DELETE",
+  );
   const q = typeof params.q === "string" ? params.q.trim().slice(0, 100) : "";
   const type =
     params.type === "INDIVIDUAL" || params.type === "BUSINESS"
@@ -224,9 +229,10 @@ export default async function ClientsPage({
                       >
                         Edit
                       </Link>
-                      {client.isActive && (
-                        <DeactivateClientButton
-                          action={deactivateClient.bind(null, client.id)}
+                      {canDelete && (
+                        <DeleteClientButton
+                          action={deleteClient.bind(null, client.id)}
+                          clientName={client.displayName}
                         />
                       )}
                     </div>

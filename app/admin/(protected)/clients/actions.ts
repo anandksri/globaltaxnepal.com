@@ -9,6 +9,7 @@ import { clientIdSchema, getClientFormData } from "@/lib/admin/clients";
 import {
   maxDocumentSize,
   getDocumentFileMetadata,
+  removeStoredDocument,
 } from "@/lib/admin/document-storage";
 import { prisma } from "@/lib/prisma";
 
@@ -370,7 +371,7 @@ export async function updateClient(
   redirect(`/admin/clients/${validId.data}`);
 }
 
-export async function deactivateClient(
+export async function deleteClient(
   clientId: string,
   _previousState: { error?: string },
   _formData: FormData,
@@ -382,46 +383,130 @@ export async function deactivateClient(
     return { error: "This client record could not be found." };
   }
 
+  let storageKeys: string[] = [];
   try {
-    await prisma.$transaction(async (transaction) => {
-      const result = await transaction.client.updateMany({
-        where: { id: validId.data, isActive: true },
-        data: { isActive: false },
+    storageKeys = await prisma.$transaction(async (transaction) => {
+      const locked = await transaction.$queryRaw<Array<{ id: string }>>`
+        SELECT id FROM "Client" WHERE id = ${validId.data} FOR UPDATE
+      `;
+      if (!locked.length) throw new Error("CLIENT_NOT_FOUND");
+
+      const client = await transaction.client.findUniqueOrThrow({
+        where: { id: validId.data },
+        select: {
+          _count: {
+            select: {
+              bills: true, receiptVouchers: true, incomeRecords: true, documents: true,
+              taxRecords: true, complianceTasks: true, officeRegisters: true,
+            },
+          },
+        },
       });
+      const relatedIncomeCount = await transaction.incomeRecord.count({
+        where: {
+          OR: [
+            { clientId: validId.data },
+            { sourcePayment: { bill: { clientId: validId.data } } },
+            { sourceReceiptVoucher: { clientId: validId.data } },
+          ],
+        },
+      });
+      const requiredModules = [
+        [client._count.bills, "BILLING"],
+        [client._count.receiptVouchers, "VOUCHERS"],
+        [relatedIncomeCount, "ACCOUNTS"],
+        [client._count.documents, "DOCUMENTS"],
+        [client._count.taxRecords + client._count.complianceTasks, "TAX"],
+        [client._count.officeRegisters, "STUDENTS"],
+      ] as const;
+      const missing = requiredModules.find(([count, module]) =>
+        count > 0 && admin.roleName !== "SUPER_ADMIN" &&
+        !admin.permissions.some((permission) => permission.module === module && permission.action === "DELETE"),
+      );
+      if (missing) throw new Error(`MISSING_DELETE_PERMISSION:${missing[1]}`);
 
-      if (result.count === 0) {
-        const client = await transaction.client.findUnique({
-          where: { id: validId.data },
-          select: { id: true },
-        });
-        if (!client) {
-          throw new Error("CLIENT_NOT_FOUND");
-        }
-        return;
-      }
+      await transaction.incomeRecord.deleteMany({
+        where: {
+          OR: [
+            { clientId: validId.data },
+            { clientId: null, sourcePayment: { bill: { clientId: validId.data } } },
+            { clientId: null, sourceReceiptVoucher: { clientId: validId.data } },
+          ],
+        },
+      });
+      await transaction.payment.deleteMany({ where: { bill: { clientId: validId.data } } });
+      await transaction.bill.deleteMany({ where: { clientId: validId.data } });
+      await transaction.receiptVoucher.deleteMany({ where: { clientId: validId.data } });
+      await transaction.clientTaxRecord.deleteMany({ where: { clientId: validId.data } });
+      await transaction.officeRegister.deleteMany({ where: { clientId: validId.data } });
+      await transaction.clientMonthlyData.deleteMany({ where: { clientId: validId.data } });
 
+      const tasks = await transaction.complianceTask.findMany({
+        where: { clientId: validId.data, officeRegisters: { none: {} } },
+        select: { id: true },
+      });
+      const taskIds = tasks.map((task) => task.id);
+      await transaction.notification.deleteMany({ where: { taskId: { in: taskIds } } });
+      await transaction.complianceTask.deleteMany({ where: { id: { in: taskIds } } });
+
+      const documents = await transaction.document.findMany({
+        where: {
+          clientId: validId.data,
+          taxRecordLinks: { none: {} },
+          complianceLinks: { none: {} },
+          officeRegisters: { none: {} },
+          monthlyDataLinks: { none: {} },
+          manualMonthlyLinks: { none: {} },
+        },
+        select: { id: true },
+      });
+      const documentIds = documents.map((document) => document.id);
+      const storedFiles = documentIds.length
+        ? await transaction.$queryRaw<Array<{ storageKey: string }>>`
+            SELECT "storageKey" FROM "Document"
+            WHERE id IN (${Prisma.join(documentIds)}) AND "fileData" IS NULL
+          `
+        : [];
+      await transaction.document.deleteMany({ where: { id: { in: documentIds } } });
+      await transaction.client.delete({ where: { id: validId.data } });
       await transaction.activityLog.create({
         data: {
           actorId: admin.id,
-          action: "CLIENT_DEACTIVATED",
+          action: "CLIENT_DELETED",
           targetType: "Client",
           targetId: validId.data,
+          metadata: { privateFileKeys: storedFiles.map((file) => file.storageKey) },
         },
       });
-    });
+      return storedFiles.map((file) => file.storageKey);
+    }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable, timeout: 60000 });
   } catch (error) {
     if (error instanceof Error && error.message === "CLIENT_NOT_FOUND") {
       return { error: "This client record could not be found." };
     }
-
-    console.error("[admin-clients] Client deactivation failed.", {
+    if (error instanceof Error && error.message.startsWith("MISSING_DELETE_PERMISSION:")) {
+      return { error: `You need delete permission for ${error.message.split(":")[1]} to remove this client's linked records.` };
+    }
+    console.error("[admin-clients] Client deletion failed.", {
       name: error instanceof Error ? error.name : "UnknownError",
     });
-    return { error: "The client could not be deactivated. Please try again." };
+    return { error: "The client could not be deleted. Please try again." };
   }
 
-  revalidatePath("/admin");
-  revalidatePath("/admin/clients");
-  revalidatePath(`/admin/clients/${validId.data}`);
+  const failedFiles: string[] = [];
+  for (const storageKey of storageKeys) {
+    try {
+      await removeStoredDocument(storageKey);
+    } catch (error) {
+      failedFiles.push(storageKey);
+      console.error("[admin-clients] Deleted client's private document cleanup failed.", {
+        storageKey, name: error instanceof Error ? error.name : "UnknownError",
+      });
+    }
+  }
+  revalidatePath("/admin", "layout");
+  if (failedFiles.length) {
+    return { error: "The client was deleted, but some private files could not be removed. Contact your system administrator." };
+  }
   redirect("/admin/clients");
 }

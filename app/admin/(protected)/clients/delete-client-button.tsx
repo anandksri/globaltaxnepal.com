@@ -2,13 +2,15 @@
 
 import { useActionState } from "react";
 
-export function DeactivateClientButton({
+export function DeleteClientButton({
   action,
+  clientName,
 }: {
   action: (
     state: { error?: string },
     formData: FormData,
   ) => Promise<{ error?: string }>;
+  clientName: string;
 }) {
   const [state, formAction, isPending] = useActionState(action, {});
 
@@ -16,7 +18,7 @@ export function DeactivateClientButton({
     <form
       action={formAction}
       onSubmit={(event) => {
-        if (!window.confirm("Deactivate this client? You can reactivate them by editing the record.")) {
+        if (!window.confirm(`Permanently delete "${clientName}" and its linked bills, payments, receipts, income, tax records, office registers, monthly data, tasks and documents? Shared documents and tasks will be kept. This cannot be undone.`)) {
           event.preventDefault();
         }
       }}
@@ -26,7 +28,7 @@ export function DeactivateClientButton({
         disabled={isPending}
         type="submit"
       >
-        {isPending ? "Deactivating…" : "Deactivate"}
+        {isPending ? "Deleting…" : "Delete permanently"}
       </button>
       {state.error && (
         <p className="mt-2 text-sm text-error" role="alert">

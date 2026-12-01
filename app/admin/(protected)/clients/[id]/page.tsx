@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AdminModule, PermissionAction, Prisma } from "@prisma/client";
-import { deactivateClient } from "../actions";
-import { DeactivateClientButton } from "../deactivate-client-button";
+import { deleteClient } from "../actions";
+import { DeleteClientButton } from "../delete-client-button";
 import { clientIdSchema, getClientIdLabel } from "@/lib/admin/clients";
 import { requirePermission } from "@/lib/admin/auth";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
@@ -112,9 +112,10 @@ export default async function ClientDetailsPage({
           >
             Edit client
           </Link>}
-          {client.isActive && mayEdit(admin, AdminModule.CLIENTS, PermissionAction.DELETE) && (
-            <DeactivateClientButton
-              action={deactivateClient.bind(null, client.id)}
+          {mayEdit(admin, AdminModule.CLIENTS, PermissionAction.DELETE) && (
+            <DeleteClientButton
+              action={deleteClient.bind(null, client.id)}
+              clientName={client.displayName}
             />
           )}
         </div>
