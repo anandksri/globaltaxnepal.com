@@ -22,11 +22,23 @@ export async function GET(
       document.fileData ??
       await readFile(await getDocumentPath(document.storageKey));
     const wantsInline = request.nextUrl.searchParams.get("inline") === "1";
-    const canPreview = document.mimeType === "application/pdf" || document.mimeType.startsWith("image/");
+    const canPreview = ["application/pdf", "image/jpeg", "image/png", "image/webp"].includes(document.mimeType);
     const disposition = wantsInline && canPreview ? "inline" : "attachment";
     const fallbackName = document.originalName.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 100) || "document";
     const encodedName = encodeURIComponent(document.originalName).replaceAll("'", "%27");
-    return new Response(new Uint8Array(bytes), {
+    let offset = 0;
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (offset >= bytes.byteLength) {
+          controller.close();
+          return;
+        }
+        const end = Math.min(offset + 64 * 1024, bytes.byteLength);
+        controller.enqueue(new Uint8Array(bytes.subarray(offset, end)));
+        offset = end;
+      },
+    });
+    return new Response(stream, {
       headers: {
         "Content-Type": document.mimeType,
         "Content-Length": String(bytes.byteLength),

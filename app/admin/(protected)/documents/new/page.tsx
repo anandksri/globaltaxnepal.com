@@ -19,7 +19,7 @@ export default async function NewDocumentPage() {
     <div className="mx-auto max-w-3xl space-y-4">
       <Link className="text-sm font-medium text-secondary hover:text-primary" href="/admin/documents">← Documents</Link>
       <section className="border border-border bg-surface p-5 sm:p-7">
-        <p className="mb-5 text-sm text-text-secondary">Files are stored in a private server directory and can only be accessed by authenticated administrators. Maximum file size is 10 MB.</p>
+        <p className="mb-5 text-sm text-text-secondary">Files are stored privately and can only be accessed by authorized administrators. Maximum file size is 50 MB.</p>
         <DocumentUploadForm categories={documentCategories} clients={clients} />
       </section>
     </div>

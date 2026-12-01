@@ -709,6 +709,26 @@ model Document {
   @@index([createdAt])
 }
 
+model DocumentUpload {
+  id           String                @id @db.Uuid
+  userId       String
+  size         Int
+  nextIndex    Int                   @default(0)
+  createdAt    DateTime              @default(now())
+  chunks       DocumentUploadChunk[]
+
+  @@index([createdAt])
+}
+
+model DocumentUploadChunk {
+  uploadId String         @db.Uuid
+  index    Int
+  data     Bytes
+  upload   DocumentUpload @relation(fields: [uploadId], references: [id], onDelete: Cascade)
+
+  @@id([uploadId, index])
+}
+
 model ClientTaxRecord {
   id             String          @id @default(cuid())
   clientId       String

@@ -152,6 +152,7 @@ export async function listDocuments(
 export function getDocument(id: string) {
   return prisma.document.findUnique({
     where: { id },
+    omit: { fileData: true },
     include: {
       client: { select: { id: true, displayName: true } },
       uploadedBy: { select: { name: true, email: true } },
@@ -174,7 +175,7 @@ export function getDocumentFile(id: string) {
 
 export async function getDocumentEditData(id: string) {
   const [document, clients] = await prisma.$transaction([
-    prisma.document.findUnique({ where: { id } }),
+    prisma.document.findUnique({ where: { id }, omit: { fileData: true } }),
     prisma.client.findMany({
       where: { isActive: true },
       orderBy: { displayName: "asc" },

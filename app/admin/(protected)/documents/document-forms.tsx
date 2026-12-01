@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
+import { uploadDocument } from "@/lib/admin/document-upload";
 import type { DocumentActionState } from "./actions";
 
 type CategoryOption = { value: string; label: string };
@@ -34,20 +35,11 @@ export function DocumentUploadForm({
     setPending(true);
     setError("");
     try {
-      const response = await fetch("/admin/documents/upload", {
-        method: "POST",
-        body: formData,
-        credentials: "same-origin",
-      });
-      const result = await response.json() as { id?: string; error?: string };
-      if (!response.ok || !result.id) {
-        setError(result.error || "The document could not be uploaded.");
-        return;
-      }
-      router.push(`/admin/documents/${result.id}`);
+      const id = await uploadDocument(formData);
+      router.push(`/admin/documents/${id}`);
       router.refresh();
-    } catch {
-      setError("The upload could not be completed. Check your connection and try again.");
+    } catch (error) {
+      setError(error instanceof Error ? error.message : "The upload could not be completed. Check your connection and try again.");
     } finally {
       setPending(false);
     }
@@ -58,9 +50,8 @@ export function DocumentUploadForm({
       {error && <p className="border border-error/30 bg-error/5 px-4 py-3 text-sm text-error" role="alert">{error}</p>}
       <MetadataFields categories={categories} clients={clients} />
       <div>
-        <label className="form-label" htmlFor="document-file">File <span className="font-normal text-text-secondary">(PDF, JPG, PNG, or WebP; up to 10 MB)</span></label>
+        <label className="form-label" htmlFor="document-file">File <span className="font-normal text-text-secondary">(any file type; up to 50 MB)</span></label>
         <input
-          accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
           className="form-control file:mr-3 file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
           id="document-file"
           name="file"

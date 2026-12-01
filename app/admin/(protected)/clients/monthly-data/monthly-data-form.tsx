@@ -2,6 +2,7 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { nepaliMonths, type MonthlyDates } from "@/lib/admin/client-monthly-data";
+import { uploadDocument } from "@/lib/admin/document-upload";
 import type { MonthlyActionState } from "./actions";
 
 export function MonthlyDataForm({ action, canEdit, canUpload, clientId, dates, documents, remarks, selected, manualClient }: {
@@ -33,21 +34,14 @@ export function MonthlyDataForm({ action, canEdit, canUpload, clientId, dates, d
         formData.set("clientId", clientId);
         formData.set("description", "");
         formData.set("file", file);
-        const response = await fetch("/admin/documents/upload", { method: "POST", body: formData });
-        const result: unknown = await response.json();
-        if (!response.ok || !result || typeof result !== "object" || !("id" in result) || typeof result.id !== "string") {
-          const message = result && typeof result === "object" && "error" in result && typeof result.error === "string"
-            ? result.error : "The document upload failed.";
-          setUploadError(`${file.name}: ${message} Previously uploaded files remain available.`);
-          break;
-        }
-        const document = { id: result.id, title: file.name.slice(0, 200) };
+        const id = await uploadDocument(formData);
+        const document = { id, title: file.name.slice(0, 200) };
         setAvailable((current) => [document, ...current]);
         setSelectedIds((current) => [...current, document.id]);
       }
     } catch (error) {
       console.error("[client-monthly-data] Upload failed.", { name: error instanceof Error ? error.name : "UnknownError" });
-      setUploadError("The upload could not be completed. Previously uploaded files remain available.");
+      setUploadError(`${error instanceof Error ? error.message : "The upload could not be completed."} Previously uploaded files remain available.`);
     } finally {
       setUploading(false);
     }
@@ -88,7 +82,6 @@ export function MonthlyDataForm({ action, canEdit, canUpload, clientId, dates, d
       {canEdit && canUpload && <div className="mt-4">
         <label className="form-label" htmlFor="monthly-upload">Add documents</label>
         <input
-          accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
           aria-describedby="monthly-upload-hint"
           className="form-control file:mr-3 file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white disabled:opacity-60"
           disabled={uploading || pending}
@@ -101,7 +94,7 @@ export function MonthlyDataForm({ action, canEdit, canUpload, clientId, dates, d
           }}
           type="file"
         />
-        <p className="mt-1 text-xs text-text-secondary" id="monthly-upload-hint">PDF, JPG, PNG or WebP; maximum 10 MB per file.</p>
+        <p className="mt-1 text-xs text-text-secondary" id="monthly-upload-hint">Any file type; maximum 50 MB per file.</p>
       </div>}
       {uploading && <p className="mt-3 text-sm" role="status">Uploading documents…</p>}
       {uploadError && <p className="mt-3 text-sm text-error" role="alert">{uploadError}</p>}
