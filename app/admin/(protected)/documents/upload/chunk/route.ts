@@ -1,10 +1,9 @@
-import { randomUUID } from "node:crypto";
 import { DocumentCategory, Prisma } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { requirePermission } from "@/lib/admin/auth";
 import { documentChunkSize, documentUploadLimit } from "@/lib/admin/document-upload";
-import { validateDocumentBytes } from "@/lib/admin/document-storage";
+import { getDocumentFileMetadata } from "@/lib/admin/document-storage";
 import { prisma } from "@/lib/prisma";
 
 export const runtime = "nodejs";
@@ -82,13 +81,13 @@ export async function POST(request: NextRequest) {
       });
       const contents = Buffer.concat(chunks.map((chunk) => Buffer.from(chunk.data)));
       if (chunks.length !== totalChunks || contents.length !== size) throw new UploadError("The upload is incomplete. Please try again.");
-      const knownFile = validateDocumentBytes(originalName, file.type, contents);
+      const fileMetadata = getDocumentFileMetadata(originalName, file.type, contents);
       const document = await transaction.document.create({
         data: {
           title, category, clientId: clientId || null, description: description || null,
           originalName,
-          storageKey: knownFile?.storageKey ?? randomUUID(),
-          mimeType: knownFile?.mimeType ?? "application/octet-stream",
+          storageKey: fileMetadata.storageKey,
+          mimeType: fileMetadata.mimeType,
           fileSize: size,
           fileData: contents,
           uploadedById: admin.id,

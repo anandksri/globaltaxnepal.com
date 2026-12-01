@@ -33,10 +33,12 @@ function loadCreateClient() {
     "@/lib/admin/clients": loadModule("lib/admin/clients.ts"),
     "@/lib/admin/document-storage": {
       maxDocumentSize: 10 * 1024 * 1024,
-      validateDocumentBytes: (name, type, bytes) =>
+      getDocumentFileMetadata: (name, type, bytes) =>
         name.endsWith(".png") && type === "image/png" && bytes.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]))
           ? { storageKey: "image.png", mimeType: type }
-          : null,
+          : name.endsWith(".pdf") && type === "application/pdf" && bytes.subarray(0, 5).toString() === "%PDF-"
+            ? { storageKey: "file.pdf", mimeType: type }
+            : { storageKey: "file-key", mimeType: "application/octet-stream" },
     },
     "@/lib/prisma": { prisma: { $transaction: (callback) => callback(tx) } },
   };
@@ -118,4 +120,17 @@ test("rejects a selected empty file instead of silently dropping it", async () =
   const result = await createClient({}, form);
   assert.equal(result.fieldErrors.documentFile, "The selected file is empty.");
   assert.equal(calls.some(([kind]) => kind === "client"), false);
+});
+
+test("saves PDF PAN and other document types with their metadata", async () => {
+  const { createClient, calls } = loadCreateClient();
+  const form = clientForm();
+  appendDocument(form, new File(["%PDF-1.7"], "pan.pdf", { type: "application/pdf" }), "PAN", "PAN_CERTIFICATE");
+  appendDocument(form, new File(["word content"], "certificate.docx", { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" }), "Certificate", "SUPPORTING_DOCUMENT");
+  appendDocument(form, new File(["archive"], "other.zip", { type: "application/zip" }), "Other", "OTHER");
+  await assert.rejects(createClient({}, form), /REDIRECT/);
+  const documents = calls.filter(([kind]) => kind === "document").map(([, data]) => data);
+  assert.deepEqual(documents.map(({ originalName }) => originalName), ["pan.pdf", "certificate.docx", "other.zip"]);
+  assert.deepEqual(documents.map(({ category }) => category), ["PAN_CERTIFICATE", "SUPPORTING_DOCUMENT", "OTHER"]);
+  assert.deepEqual(documents.map(({ mimeType }) => mimeType), ["application/pdf", "application/octet-stream", "application/octet-stream"]);
 });

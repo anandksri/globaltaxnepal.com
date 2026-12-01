@@ -52,6 +52,13 @@ export function validateDocumentBytes(
   return { storageKey, mimeType: definition.mimeType };
 }
 
+export function getDocumentFileMetadata(originalName: string, mimeType: string, bytes: Buffer) {
+  return validateDocumentBytes(originalName, mimeType, bytes) ?? {
+    storageKey: randomUUID(),
+    mimeType: "application/octet-stream",
+  };
+}
+
 export async function storeDocument(storageKey: string, bytes: Buffer) {
   const root = await getStorageRoot();
   const filePath = path.join(root, storageKey);

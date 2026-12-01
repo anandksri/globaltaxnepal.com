@@ -232,10 +232,9 @@ export function ClientForm({
                                   {selectedFile ?? `Click to upload ${label}`}
                                 </span>
                                 <span className="text-xs text-text-secondary">
-                                  PDF, JPG, PNG, or WebP
+                                  Any file type, including PDF
                                 </span>
                                 <input
-                                  accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp"
                                   aria-label={`${label} document file`}
                                   aria-invalid={Boolean(state.fieldErrors?.documentFile)}
                                   className="sr-only"

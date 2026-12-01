@@ -8,7 +8,7 @@ import { requirePermission } from "@/lib/admin/auth";
 import { clientIdSchema, getClientFormData } from "@/lib/admin/clients";
 import {
   maxDocumentSize,
-  validateDocumentBytes,
+  getDocumentFileMetadata,
 } from "@/lib/admin/document-storage";
 import { prisma } from "@/lib/prisma";
 
@@ -186,15 +186,7 @@ export async function createClient(
     }
 
     const bytes = Buffer.from(await file.arrayBuffer());
-    const validatedFile = validateDocumentBytes(originalName, file.type, bytes);
-    if (!validatedFile) {
-      return {
-        error: "Use a matching PDF, JPG, PNG, or WebP file.",
-        fieldErrors: {
-          documentFile: "The file contents must match its PDF, JPG, PNG, or WebP type.",
-        },
-      };
-    }
+    const fileMetadata = getDocumentFileMetadata(originalName, file.type, bytes);
 
     const defaultTitle =
       originalName.replace(/\.[^.]+$/, "").trim().slice(0, 200) ||
@@ -207,8 +199,8 @@ export async function createClient(
         ? new Date(`${metadata.date}T00:00:00.000Z`)
         : null,
       originalName,
-      storageKey: validatedFile.storageKey,
-      mimeType: validatedFile.mimeType,
+      storageKey: fileMetadata.storageKey,
+      mimeType: fileMetadata.mimeType,
       bytes,
     });
   }
