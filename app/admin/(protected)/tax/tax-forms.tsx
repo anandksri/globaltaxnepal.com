@@ -35,6 +35,13 @@ function Errors({ state }: { state: TaxActionState }) {
   );
 }
 
+function formatBsDateInput(value: string) {
+  const digits = value.replace(/\D/g, "").slice(0, 8);
+  if (digits.length <= 4) return digits;
+  if (digits.length <= 6) return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  return `${digits.slice(0, 4)}-${digits.slice(4, 6)}-${digits.slice(6)}`;
+}
+
 function DocumentSelect({
   documents,
   initial = [],
@@ -133,6 +140,8 @@ export function ComplianceTaskForm({
     initial?.clientId ? "existing" : "company",
   );
   const [uploadedFileName, setUploadedFileName] = useState("");
+  const [dueDate, setDueDate] = useState(adDateToBsDate(initial?.dueDate) || todayBsDate());
+  const [completedAt, setCompletedAt] = useState(adDateToBsDate(initial?.completedAt));
   return (
     <form action={formAction} className="space-y-5">
       <Errors state={state} />
@@ -192,7 +201,19 @@ export function ComplianceTaskForm({
         </div>
         <div>
           <label className="form-label" htmlFor="compliance-due-date">Due date <span className="font-normal text-text-secondary">(BS)</span></label>
-          <input className="form-control" defaultValue={adDateToBsDate(initial?.dueDate) || todayBsDate()} id="compliance-due-date" name="dueDate" placeholder="YYYY-MM-DD" required type="text" />
+          <input
+            className="form-control"
+            id="compliance-due-date"
+            inputMode="numeric"
+            maxLength={10}
+            name="dueDate"
+            onChange={(event) => setDueDate(formatBsDateInput(event.target.value))}
+            pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            placeholder="2083-08-28"
+            required
+            type="text"
+            value={dueDate}
+          />
         </div>
         <div>
           <label className="form-label" htmlFor="compliance-assignee">Assign to staff <span className="font-normal text-text-secondary">(required for staff task)</span></label>
@@ -212,7 +233,18 @@ export function ComplianceTaskForm({
         </div>
         <div>
           <label className="form-label" htmlFor="compliance-completed-date">Completion date <span className="font-normal text-text-secondary">(optional, BS)</span></label>
-          <input className="form-control" defaultValue={adDateToBsDate(initial?.completedAt)} id="compliance-completed-date" name="completedAt" placeholder="YYYY-MM-DD" type="text" />
+          <input
+            className="form-control"
+            id="compliance-completed-date"
+            inputMode="numeric"
+            maxLength={10}
+            name="completedAt"
+            onChange={(event) => setCompletedAt(formatBsDateInput(event.target.value))}
+            pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
+            placeholder="2083-08-28"
+            type="text"
+            value={completedAt}
+          />
         </div>
         <div className="sm:col-span-2">
           <label className="form-label" htmlFor="compliance-description">Description <span className="font-normal text-text-secondary">(optional)</span></label>

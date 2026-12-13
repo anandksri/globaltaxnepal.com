@@ -212,6 +212,8 @@ test("compliance form offers manual clients and direct document upload instead o
   assert.match(html, /Create manual client/);
   assert.match(html, /name="uploadDocument"/);
   assert.match(html, /Any file type, up to 10 MB/);
+  assert.match(html, /name="dueDate"/);
+  assert.match(html, /placeholder="2083-08-28"/);
   assert.doesNotMatch(html, /tax-document-ids/);
 });
 
