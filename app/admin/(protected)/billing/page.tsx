@@ -10,6 +10,8 @@ import {
 } from "@/lib/admin/billing-data";
 import { prisma } from "@/lib/prisma";
 import { adDateToBsDate, formatBsDate } from "@/lib/admin/bikram-sambat";
+import { deleteBill } from "./actions";
+import { DeleteBillButton } from "./bill-controls";
 
 export const metadata: Metadata = { title: "Normal bills" };
 export const dynamic = "force-dynamic";
@@ -147,7 +149,10 @@ export default async function BillingPage({
                     <td className="whitespace-nowrap px-4 py-3 text-right">{formatCurrency(moneyToCents(bill.totalAmount.toFixed(2)), bill.currencyCode)}</td>
                     <td className={`whitespace-nowrap px-4 py-3 font-medium ${statusStyle(bill.displayStatus)}`}>{statusLabels[bill.displayStatus] ?? bill.displayStatus}</td>
                     <td className="whitespace-nowrap px-4 py-3">
-                      <Link className="font-medium text-secondary hover:text-primary" href={`/admin/billing/${bill.id}`}>View</Link>
+                      <div className="flex items-center gap-3">
+                        <Link className="font-medium text-secondary hover:text-primary" href={`/admin/billing/${bill.id}`}>View</Link>
+                        <DeleteBillButton action={deleteBill.bind(null, bill.id)} billNumber={bill.billNumber} />
+                      </div>
                     </td>
                   </tr>
                 ))}

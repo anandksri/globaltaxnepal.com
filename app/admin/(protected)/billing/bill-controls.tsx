@@ -10,6 +10,42 @@ type BoundBillAction = (
   previousState: BillingActionState,
   formData: FormData,
 ) => Promise<BillingActionState>;
+type DeleteBillAction = (
+  previousState: BillingActionState,
+  formData: FormData,
+) => Promise<BillingActionState>;
+
+export function DeleteBillButton({
+  action,
+  billNumber,
+}: {
+  action: DeleteBillAction;
+  billNumber: string;
+}) {
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form
+      action={formAction}
+      className="inline-flex"
+      onSubmit={(event) => {
+        if (!window.confirm(`Permanently delete bill "${billNumber}" and its payments? This cannot be undone.`)) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <button
+        aria-label={`Delete bill ${billNumber}`}
+        className="inline-flex size-8 items-center justify-center border border-error/30 text-error hover:bg-error/5 disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={pending}
+        title="Delete bill"
+        type="submit"
+      >
+        {pending ? "…" : <XCircle aria-hidden="true" className="size-4" strokeWidth={2} />}
+      </button>
+      {state.error && <span className="sr-only" role="alert">{state.error}</span>}
+    </form>
+  );
+}
 
 export function PaymentForm({
   action,

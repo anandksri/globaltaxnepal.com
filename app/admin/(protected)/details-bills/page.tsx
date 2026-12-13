@@ -5,6 +5,8 @@ import { BillStatus } from "@prisma/client";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
 import { listDetailsBills } from "@/lib/admin/details-bills";
 import { formatBsDate } from "@/lib/admin/bikram-sambat";
+import { deleteDetailsBill } from "./actions";
+import { DeleteBillButton } from "../billing/bill-controls";
 
 export const metadata: Metadata = { title: "Details bills" };
 export const dynamic = "force-dynamic";
@@ -96,7 +98,12 @@ export default async function DetailsBillsPage({
                     <td className="whitespace-nowrap px-4 py-3">{dateLabel(bill.billDate)}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">{formatCurrency(moneyToCents(bill.totalAmount.toFixed(2)), bill.currencyCode)}</td>
                     <td className="px-4 py-3">{statusNames[bill.displayStatus] ?? bill.displayStatus}</td>
-                    <td className="px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={`/admin/details-bills/${bill.id}`}>View</Link></td>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <Link className="font-medium text-secondary hover:text-primary" href={`/admin/details-bills/${bill.id}`}>View</Link>
+                        <DeleteBillButton action={deleteDetailsBill.bind(null, bill.id)} billNumber={bill.billNumber} />
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

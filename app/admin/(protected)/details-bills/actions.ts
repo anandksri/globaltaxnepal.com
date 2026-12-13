@@ -351,6 +351,58 @@ export async function markDetailsBillPaid(
   redirect(`/admin/details-bills/${id.data}`);
 }
 
+export async function deleteDetailsBill(
+  billId: string,
+  _previousState: BillingActionState,
+  _formData: FormData,
+): Promise<BillingActionState> {
+  const admin = await requirePermission("BILLING", "DELETE");
+  const id = z.string().min(1).max(191).safeParse(billId);
+  if (!id.success) return { error: "This bill could not be found." };
+
+  try {
+    const result = await prisma.$transaction(async (transaction) => {
+      const bill = await transaction.bill.findUnique({
+        where: { id: id.data, billType: BillType.DETAILS },
+        include: { payments: { select: { id: true } } },
+      });
+      if (!bill) return "missing" as const;
+
+      if (bill.payments.length > 0) {
+        for (const payment of bill.payments) {
+          await transaction.incomeRecord.deleteMany({
+            where: { sourcePaymentId: payment.id },
+          });
+        }
+        await transaction.payment.deleteMany({
+          where: { billId: bill.id },
+        });
+      }
+
+      await transaction.bill.delete({ where: { id: bill.id } });
+      await transaction.activityLog.create({
+        data: {
+          actorId: admin.id,
+          action: "DETAILS_BILL_DELETED",
+          targetType: "Bill",
+          targetId: bill.id,
+          metadata: { billNumber: bill.billNumber, billType: bill.billType },
+        },
+      });
+      return "deleted" as const;
+    });
+    if (result === "missing") return { error: "This bill could not be found." };
+  } catch (error) {
+    console.error("[admin-details-bills] Bill deletion failed.", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    return { error: "The bill could not be deleted. Please try again." };
+  }
+
+  revalidatePath("/admin/details-bills");
+  redirect("/admin/details-bills");
+}
+
 export async function cancelDetailsBill(
   billId: string,
   _previousState: BillingActionState,

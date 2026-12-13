@@ -287,3 +287,28 @@ test("print target is fixed to one A4 page", () => {
   assert.match(css, /break-after: avoid-page !important/);
   assert.match(css, /page-break-after: avoid !important/);
 });
+
+test("normal and details bill tables expose delete actions", () => {
+  const normalPage = fs.readFileSync(
+    path.join(__dirname, "..", "app/admin/(protected)/billing/page.tsx"),
+    "utf8",
+  );
+  const detailsPage = fs.readFileSync(
+    path.join(__dirname, "..", "app/admin/(protected)/details-bills/page.tsx"),
+    "utf8",
+  );
+  const normalActions = fs.readFileSync(
+    path.join(__dirname, "..", "app/admin/(protected)/billing/actions.ts"),
+    "utf8",
+  );
+  const detailsActions = fs.readFileSync(
+    path.join(__dirname, "..", "app/admin/(protected)/details-bills/actions.ts"),
+    "utf8",
+  );
+  assert.match(normalPage, /DeleteBillButton/);
+  assert.match(detailsPage, /DeleteBillButton/);
+  assert.match(normalActions, /export async function deleteBill/);
+  assert.match(normalActions, /BILL_DELETED/);
+  assert.match(detailsActions, /export async function deleteDetailsBill/);
+  assert.match(detailsActions, /DETAILS_BILL_DELETED/);
+});
