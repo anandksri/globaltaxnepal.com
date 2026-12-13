@@ -245,7 +245,7 @@ test("bill forms provide one draft print target and compact print CSS", () => {
   }
   const css = fs.readFileSync(path.join(__dirname, "..", "app/globals.css"), "utf8");
   assert.match(css, /size: A4 portrait/);
-  assert.match(css, /break-inside: avoid-page/);
+  assert.match(css, /break-inside: avoid;/);
 });
 
 test("bill and details bill documents do not print company logos", () => {
@@ -277,15 +277,20 @@ test("receipt and payment vouchers have exactly one print target", () => {
   assert.match(documentSource, /invoice-print print-target/);
   const css = fs.readFileSync(path.join(__dirname, "..", "app/globals.css"), "utf8");
   assert.match(css, /@page \{/);
-  assert.match(css, /\.print-target,\s*\.print-target \*/);
+  assert.match(css, /:has\(\.print-target\)/);
 });
 
-test("print target is fixed to one A4 page", () => {
+test("print CSS removes everything except the print target from layout", () => {
   const css = fs.readFileSync(path.join(__dirname, "..", "app/globals.css"), "utf8");
+  const printCss = css.slice(css.indexOf("@media print"));
   assert.match(css, /size: A4 portrait/);
-  assert.match(css, /height: 297mm !important/);
-  assert.match(css, /break-after: avoid-page !important/);
-  assert.match(css, /page-break-after: avoid !important/);
+  // Non-target content must leave layout, not merely be invisible.
+  assert.match(printCss, /body \*:not\(\.print-target\):not\(\.print-target \*\):not\(:has\(\.print-target\)\)\s*\{\s*display: none !important/);
+  assert.match(printCss, /body \*:has\(\.print-target\):not\(\.print-target\)/);
+  assert.match(printCss, /min-height: 0 !important/);
+  assert.doesNotMatch(printCss, /visibility: hidden/);
+  assert.doesNotMatch(printCss, /297mm/);
+  assert.doesNotMatch(printCss, /position: absolute/);
 });
 
 test("normal and details bill tables expose delete actions", () => {

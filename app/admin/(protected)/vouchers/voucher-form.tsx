@@ -520,7 +520,7 @@ export function VoucherForm({
       </form>
 
       <aside className="draft-voucher-print print-target sticky top-24">
-        <p className="mb-3 text-xs font-medium text-secondary">• Live preview</p>
+        <p className="mb-3 text-xs font-medium text-secondary print:hidden">• Live preview</p>
         <div className="border border-border bg-surface p-5 text-xs text-text-secondary">
           <div className="flex items-start justify-between border-b border-border pb-4">
             <div>
