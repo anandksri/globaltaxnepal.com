@@ -74,15 +74,10 @@ export async function getTaxFormData(recordId?: string) {
 }
 
 export async function getComplianceFormData(taskId?: string) {
-  const [clients, documents, staff, task] = await Promise.all([
+  const [clients, staff, task] = await Promise.all([
     prisma.client.findMany({
       orderBy: { displayName: "asc" },
       select: { id: true, displayName: true },
-    }),
-    prisma.document.findMany({
-      orderBy: [{ createdAt: "desc" }],
-      take: 200,
-      select: { id: true, title: true, clientId: true, originalName: true },
     }),
     prisma.user.findMany({
       where: {
@@ -102,7 +97,6 @@ export async function getComplianceFormData(taskId?: string) {
   if (taskId && !task) return null;
   return {
     clients,
-    documents,
     staff,
     initial: task
       ? {

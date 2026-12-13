@@ -174,3 +174,21 @@ test("forms without clients offer manual entry instead of an empty client select
     assert.doesNotMatch(html, /name="clientId"/);
   }
 });
+
+test("compliance form offers manual clients and direct document upload instead of stored-document selection", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const source = compile("app/admin/(protected)/tax/tax-forms.tsx");
+  const loaded = new Module(source.filename, module);
+  loaded.filename = source.filename;
+  loaded.paths = Module._nodeModulePaths(path.dirname(source.filename));
+  loaded._compile(source.code, source.filename);
+  const html = renderToStaticMarkup(React.createElement(loaded.exports.ComplianceTaskForm, {
+    action: async () => ({}),
+    clients: [],
+    staff: [],
+  }));
+  assert.match(html, /Create manual client/);
+  assert.match(html, /name="uploadDocument"/);
+  assert.doesNotMatch(html, /tax-document-ids/);
+});

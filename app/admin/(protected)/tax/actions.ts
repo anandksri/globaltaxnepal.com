@@ -1,12 +1,13 @@
 "use server";
 
-import { ComplianceStatus, Prisma, TaxFilingStatus } from "@prisma/client";
+import { ComplianceStatus, DocumentCategory, Prisma, TaxFilingStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import nodemailer from "nodemailer";
 import { z } from "zod";
 import { requirePermission, requireSuperAdmin } from "@/lib/admin/auth";
 import { isDocumentForClient } from "@/lib/admin/tax";
+import { getDocumentFileMetadata, maxDocumentSize } from "@/lib/admin/document-storage";
 import { prisma } from "@/lib/prisma";
 
 export type TaxActionState = {
@@ -35,7 +36,12 @@ const taxRecordSchema = z.object({
 });
 const complianceSchema = z.object({
   title: z.string().trim().min(1, "Enter a task title.").max(200),
+  customerMode: z.enum(["existing", "manual"]),
   clientId: z.string().trim().max(191),
+  manualName: z.string().trim().max(200),
+  manualPan: z.string().trim().max(20),
+  manualPhone: z.string().trim().max(40),
+  manualAddress: z.string().trim().max(500),
   category: z.string().trim().min(1, "Enter a compliance category.").max(100),
   description: z.string().trim().max(1000),
   dueDate: requiredDate,
@@ -44,6 +50,13 @@ const complianceSchema = z.object({
   completedAt: optionalDate,
   notes: z.string().trim().max(5000),
   documentIds: z.array(z.string().trim().min(1).max(191)).max(30),
+}).superRefine((task, context) => {
+  if (task.customerMode === "existing" && task.clientId === "") {
+    // An empty client ID is valid for company/no-client tasks.
+  }
+  if (task.customerMode === "manual" && !task.manualName) {
+    context.addIssue({ code: "custom", path: ["manualName"], message: "Enter a manual client name." });
+  }
 });
 
 function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
@@ -107,7 +120,12 @@ function readRecord(formData: FormData) {
 function readTask(formData: FormData) {
   return complianceSchema.safeParse({
     title: formData.get("title"),
+    customerMode: formData.get("customerMode") === "manual" ? "manual" : "existing",
     clientId: formData.get("clientId") ?? "",
+    manualName: formData.get("manualName") ?? "",
+    manualPan: formData.get("manualPan") ?? "",
+    manualPhone: formData.get("manualPhone") ?? "",
+    manualAddress: formData.get("manualAddress") ?? "",
     category: formData.get("category"),
     description: formData.get("description") ?? "",
     dueDate: formData.get("dueDate"),
@@ -295,6 +313,25 @@ function completionDate(status: ComplianceStatus, suppliedDate: string) {
   return optionalDateValue(suppliedDate) ?? new Date(new Date().toISOString().slice(0, 10));
 }
 
+async function readComplianceUpload(formData: FormData) {
+  const value = formData.get("uploadDocument");
+  if (!(value instanceof File) || value.name === "") return null;
+  if (value.size === 0) throw new Error("COMPLIANCE_UPLOAD_EMPTY");
+  if (value.size > maxDocumentSize) throw new Error("COMPLIANCE_UPLOAD_TOO_LARGE");
+  const originalName = value.name.replaceAll("\\", "/").split("/").pop()?.trim() ?? "";
+  if (!originalName || originalName.length > 255) throw new Error("COMPLIANCE_UPLOAD_NAME");
+  const bytes = Buffer.from(await value.arrayBuffer());
+  const metadata = getDocumentFileMetadata(originalName, value.type, bytes);
+  const title = originalName.replace(/\.[^.]+$/, "").trim().slice(0, 200) || originalName.slice(0, 200);
+  return {
+    title,
+    originalName,
+    storageKey: metadata.storageKey,
+    mimeType: metadata.mimeType,
+    bytes,
+  };
+}
+
 export async function createComplianceTask(
   _state: TaxActionState,
   formData: FormData,
@@ -303,10 +340,39 @@ export async function createComplianceTask(
   const parsed = readTask(formData);
   if (!parsed.success) return { error: "Review the highlighted fields and try again.", fieldErrors: fieldErrors(parsed.error.issues) };
   let taskId: string;
+  let uploadedDocument: Awaited<ReturnType<typeof readComplianceUpload>>;
+  try {
+    uploadedDocument = await readComplianceUpload(formData);
+  } catch (error) {
+    if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_EMPTY") {
+      return { error: "Choose a non-empty document file.", fieldErrors: { uploadDocument: "The selected file is empty." } };
+    }
+    if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_TOO_LARGE") {
+      return { error: "The document must be no larger than 10 MB.", fieldErrors: { uploadDocument: "The document must be no larger than 10 MB." } };
+    }
+    if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_NAME") {
+      return { error: "The document file name is invalid or too long.", fieldErrors: { uploadDocument: "The file name is invalid or too long." } };
+    }
+    throw error;
+  }
   try {
     const task = await prisma.$transaction(async (transaction) => {
-      const clientId = parsed.data.clientId || null;
-      if (clientId) {
+      let clientId: string | null = null;
+      if (parsed.data.customerMode === "manual") {
+        const client = await transaction.client.create({
+          data: {
+            type: parsed.data.manualPan ? "BUSINESS" : "INDIVIDUAL",
+            displayName: parsed.data.manualName,
+            phone: parsed.data.manualPhone || null,
+            panNumber: parsed.data.manualPan || null,
+            streetAddress: parsed.data.manualAddress || null,
+            isActive: true,
+          },
+          select: { id: true },
+        });
+        clientId = client.id;
+      } else if (parsed.data.clientId) {
+        clientId = parsed.data.clientId;
         const client = await transaction.client.findUnique({ where: { id: clientId }, select: { id: true } });
         if (!client) throw new Error("COMPLIANCE_CLIENT_NOT_FOUND");
       }
@@ -336,6 +402,36 @@ export async function createComplianceTask(
         },
         select: { id: true, title: true },
       });
+      if (uploadedDocument) {
+        const document = await transaction.document.create({
+          data: {
+            title: uploadedDocument.title,
+            category: DocumentCategory.OTHER,
+            description: null,
+            documentDate: null,
+            clientId,
+            originalName: uploadedDocument.originalName,
+            storageKey: uploadedDocument.storageKey,
+            mimeType: uploadedDocument.mimeType,
+            fileSize: uploadedDocument.bytes.byteLength,
+            fileData: Uint8Array.from(uploadedDocument.bytes),
+            uploadedById: admin.id,
+          },
+          select: { id: true },
+        });
+        await transaction.complianceDocument.create({
+          data: { taskId: created.id, documentId: document.id },
+        });
+        await transaction.activityLog.create({
+          data: {
+            actorId: admin.id,
+            action: "DOCUMENT_UPLOADED",
+            targetType: "Document",
+            targetId: document.id,
+            metadata: { title: uploadedDocument.title, category: DocumentCategory.OTHER, fileSize: uploadedDocument.bytes.byteLength },
+          },
+        });
+      }
       await transaction.activityLog.create({
         data: {
           actorId: admin.id,
@@ -383,6 +479,21 @@ export async function updateComplianceTask(
   const parsed = readTask(formData);
   if (!id.success) return { error: "This compliance task could not be found." };
   if (!parsed.success) return { error: "Review the highlighted fields and try again.", fieldErrors: fieldErrors(parsed.error.issues) };
+  let uploadedDocument: Awaited<ReturnType<typeof readComplianceUpload>>;
+  try {
+    uploadedDocument = await readComplianceUpload(formData);
+  } catch (error) {
+    if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_EMPTY") {
+      return { error: "Choose a non-empty document file.", fieldErrors: { uploadDocument: "The selected file is empty." } };
+    }
+    if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_TOO_LARGE") {
+      return { error: "The document must be no larger than 10 MB.", fieldErrors: { uploadDocument: "The document must be no larger than 10 MB." } };
+    }
+    if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_NAME") {
+      return { error: "The document file name is invalid or too long.", fieldErrors: { uploadDocument: "The file name is invalid or too long." } };
+    }
+    throw error;
+  }
   try {
     const result = await prisma.$transaction(async (transaction) => {
       const current = await transaction.complianceTask.findUnique({
@@ -390,8 +501,22 @@ export async function updateComplianceTask(
         select: { title: true, status: true },
       });
       if (!current) return "missing" as const;
-      const clientId = parsed.data.clientId || null;
-      if (clientId) {
+      let clientId: string | null = null;
+      if (parsed.data.customerMode === "manual") {
+        const client = await transaction.client.create({
+          data: {
+            type: parsed.data.manualPan ? "BUSINESS" : "INDIVIDUAL",
+            displayName: parsed.data.manualName,
+            phone: parsed.data.manualPhone || null,
+            panNumber: parsed.data.manualPan || null,
+            streetAddress: parsed.data.manualAddress || null,
+            isActive: true,
+          },
+          select: { id: true },
+        });
+        clientId = client.id;
+      } else if (parsed.data.clientId) {
+        clientId = parsed.data.clientId;
         const client = await transaction.client.findUnique({ where: { id: clientId }, select: { id: true } });
         if (!client) return "client" as const;
       }
@@ -403,8 +528,6 @@ export async function updateComplianceTask(
         });
         if (!staff) return "assignee" as const;
       }
-      const documentIds = await validateDocuments(transaction, parsed.data.documentIds, clientId);
-      if (!documentIds) return "documents" as const;
       await transaction.complianceTask.update({
         where: { id: id.data },
         data: {
@@ -419,7 +542,33 @@ export async function updateComplianceTask(
           notes: parsed.data.notes || null,
         },
       });
-      await replaceComplianceDocuments(transaction, id.data, documentIds);
+      if (uploadedDocument) {
+        const document = await transaction.document.create({
+          data: {
+            title: uploadedDocument.title,
+            category: DocumentCategory.OTHER,
+            documentDate: null,
+            clientId,
+            originalName: uploadedDocument.originalName,
+            storageKey: uploadedDocument.storageKey,
+            mimeType: uploadedDocument.mimeType,
+            fileSize: uploadedDocument.bytes.byteLength,
+            fileData: Uint8Array.from(uploadedDocument.bytes),
+            uploadedById: admin.id,
+          },
+          select: { id: true },
+        });
+        await replaceComplianceDocuments(transaction, id.data, [document.id]);
+        await transaction.activityLog.create({
+          data: {
+            actorId: admin.id,
+            action: "DOCUMENT_UPLOADED",
+            targetType: "Document",
+            targetId: document.id,
+            metadata: { title: uploadedDocument.title, category: DocumentCategory.OTHER, fileSize: uploadedDocument.bytes.byteLength },
+          },
+        });
+      }
       await transaction.activityLog.create({
         data: {
           actorId: admin.id,
@@ -436,7 +585,6 @@ export async function updateComplianceTask(
     if (result === "missing") return { error: "This compliance task could not be found." };
     if (result === "client") return { error: "Select a valid client." };
     if (result === "assignee") return { error: "Select an active administrator for assignment." };
-    if (result === "documents") return { error: "Choose only documents belonging to the selected client or company documents." };
   } catch (error) {
     console.error("[admin-tax] Compliance task update failed.", { name: error instanceof Error ? error.name : "UnknownError" });
     return { error: "The compliance task could not be updated. Please try again." };

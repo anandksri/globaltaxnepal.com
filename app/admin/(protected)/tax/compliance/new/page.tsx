@@ -18,7 +18,7 @@ export default async function NewComplianceTaskPage() {
       <Link className="text-sm font-medium text-secondary hover:text-primary" href="/admin/tax/compliance">← Compliance tasks</Link>
       <section className="border border-border bg-surface p-5 sm:p-7">
         <p className="mb-5 text-sm text-text-secondary">Select a staff member, add the task details and assignment note, then set a due date.</p>
-        <ComplianceTaskForm action={createComplianceTask} clients={data.clients} documents={data.documents} staff={data.staff} />
+        <ComplianceTaskForm action={createComplianceTask} clients={data.clients} staff={data.staff} />
       </section>
     </div>
   );

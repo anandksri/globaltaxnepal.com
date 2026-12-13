@@ -21,7 +21,7 @@ export default async function EditComplianceTaskPage({ params }: { params: Promi
     <div className="mx-auto max-w-3xl space-y-4">
       <Link className="text-sm font-medium text-secondary hover:text-primary" href={`/admin/tax/compliance/${parsed.data}`}>← Compliance task</Link>
       <section className="border border-border bg-surface p-5 sm:p-7">
-        <ComplianceTaskForm action={updateComplianceTask.bind(null, parsed.data)} clients={data.clients} documents={data.documents} initial={data.initial} staff={data.staff} />
+        <ComplianceTaskForm action={updateComplianceTask.bind(null, parsed.data)} clients={data.clients} initial={data.initial} staff={data.staff} />
       </section>
     </div>
   );

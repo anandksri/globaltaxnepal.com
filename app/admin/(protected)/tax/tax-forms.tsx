@@ -1,6 +1,7 @@
 "use client";
 
-import { useActionState } from "react";
+import { Upload, X } from "lucide-react";
+import { useActionState, useState } from "react";
 import type { TaxActionState } from "./actions";
 
 type BoundAction = (state: TaxActionState, formData: FormData) => Promise<TaxActionState>;
@@ -118,17 +119,19 @@ export function TaxRecordForm({
 export function ComplianceTaskForm({
   action,
   clients,
-  documents,
   staff,
   initial,
 }: {
   action: BoundAction;
   clients: Array<Pick<ClientOption, "id" | "displayName">>;
-  documents: DocumentOption[];
   staff: StaffOption[];
   initial?: ComplianceInitial;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
+  const [clientMode, setClientMode] = useState<"company" | "existing" | "manual">(
+    initial?.clientId ? "existing" : "company",
+  );
+  const [uploadedFileName, setUploadedFileName] = useState("");
   return (
     <form action={formAction} className="space-y-5">
       <Errors state={state} />
@@ -137,13 +140,51 @@ export function ComplianceTaskForm({
           <label className="form-label" htmlFor="compliance-title">Task title</label>
           <input className="form-control" defaultValue={initial?.title ?? ""} id="compliance-title" maxLength={200} name="title" required />
         </div>
-        <div>
-          <label className="form-label" htmlFor="compliance-client">Client <span className="font-normal text-text-secondary">(optional)</span></label>
-          <select className="form-control" defaultValue={initial?.clientId ?? ""} id="compliance-client" name="clientId">
-            <option value="">Company / no client</option>
-            {clients.map((client) => <option key={client.id} value={client.id}>{client.displayName}</option>)}
+        <input name="customerMode" type="hidden" value={clientMode === "manual" ? "manual" : "existing"} />
+        <div className="sm:col-span-2">
+          <label className="form-label" htmlFor="compliance-client-mode">Client <span className="font-normal text-text-secondary">(optional)</span></label>
+          <select
+            className="form-control"
+            id="compliance-client-mode"
+            onChange={(event) => setClientMode(event.target.value as "company" | "existing" | "manual")}
+            value={clientMode}
+          >
+            <option value="company">Company / no client</option>
+            <option value="existing">Existing client</option>
+            <option value="manual">Create manual client</option>
           </select>
         </div>
+        {clientMode === "existing" && (
+          <div className="sm:col-span-2">
+            <label className="form-label" htmlFor="compliance-client">Select client</label>
+            <select className="form-control" defaultValue={initial?.clientId ?? ""} id="compliance-client" name="clientId" required>
+              <option value="">Select a client</option>
+              {clients.map((client) => <option key={client.id} value={client.id}>{client.displayName}</option>)}
+            </select>
+            {state.fieldErrors?.clientId && <p className="mt-1 text-sm text-error">{state.fieldErrors.clientId}</p>}
+          </div>
+        )}
+        {clientMode === "manual" && (
+          <>
+            <div>
+              <label className="form-label" htmlFor="manual-client-name">Client name</label>
+              <input className="form-control" id="manual-client-name" name="manualName" maxLength={200} placeholder="Enter client name" required />
+              {state.fieldErrors?.manualName && <p className="mt-1 text-sm text-error">{state.fieldErrors.manualName}</p>}
+            </div>
+            <div>
+              <label className="form-label" htmlFor="manual-client-pan">PAN number <span className="font-normal text-text-secondary">(optional)</span></label>
+              <input className="form-control" id="manual-client-pan" name="manualPan" maxLength={20} placeholder="PAN number" />
+            </div>
+            <div>
+              <label className="form-label" htmlFor="manual-client-phone">Phone <span className="font-normal text-text-secondary">(optional)</span></label>
+              <input className="form-control" id="manual-client-phone" name="manualPhone" maxLength={40} placeholder="Phone number" />
+            </div>
+            <div>
+              <label className="form-label" htmlFor="manual-client-address">Address <span className="font-normal text-text-secondary">(optional)</span></label>
+              <input className="form-control" id="manual-client-address" name="manualAddress" maxLength={500} placeholder="Address" />
+            </div>
+          </>
+        )}
         <div>
           <label className="form-label" htmlFor="compliance-category">Compliance category</label>
           <input className="form-control" defaultValue={initial?.category ?? ""} id="compliance-category" maxLength={100} name="category" placeholder="Enter a category" required />
@@ -180,7 +221,38 @@ export function ComplianceTaskForm({
           <label className="form-label" htmlFor="compliance-notes">Assignment note <span className="font-normal text-text-secondary">(optional, visible to the assigned staff)</span></label>
           <textarea className="form-control min-h-24" defaultValue={initial?.notes ?? ""} id="compliance-notes" maxLength={5000} name="notes" placeholder="Add instructions or context for the assigned staff member" />
         </div>
-        <DocumentSelect documents={documents} initial={initial?.documentIds} />
+        <div className="sm:col-span-2">
+          <label className="form-label" htmlFor="compliance-document">Upload document <span className="font-normal text-text-secondary">(optional)</span></label>
+          <div className="flex items-start gap-2">
+            <label className="flex min-h-28 flex-1 cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-secondary/50 bg-surface px-4 py-5 text-center transition-colors hover:border-secondary hover:bg-secondary/5" htmlFor="compliance-document">
+              <Upload aria-hidden="true" className="size-5 text-secondary" />
+              <span className="break-all text-sm font-medium text-primary">{uploadedFileName || "Click to upload a document"}</span>
+              <span className="text-xs text-text-secondary">PDF or image, up to 10 MB</span>
+              <input
+                className="sr-only"
+                id="compliance-document"
+                name="uploadDocument"
+                onChange={(event) => setUploadedFileName(event.currentTarget.files?.[0]?.name ?? "")}
+                type="file"
+              />
+            </label>
+            {uploadedFileName && (
+              <button
+                aria-label="Remove uploaded document"
+                className="button button-secondary !px-2.5"
+                onClick={() => {
+                  const input = document.getElementById("compliance-document") as HTMLInputElement | null;
+                  if (input) input.value = "";
+                  setUploadedFileName("");
+                }}
+                type="button"
+              >
+                <X aria-hidden="true" size={16} />
+              </button>
+            )}
+          </div>
+          {state.fieldErrors?.uploadDocument && <p className="mt-1 text-sm text-error">{state.fieldErrors.uploadDocument}</p>}
+        </div>
       </div>
       <div className="flex justify-end border-t border-border pt-4">
         <button className="button button-primary" disabled={pending} type="submit">{pending ? "Saving…" : "Save compliance task"}</button>
