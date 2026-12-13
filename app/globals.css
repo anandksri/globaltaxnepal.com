@@ -530,10 +530,6 @@ header {
   }
 }
 
-.bill-print-preview {
-  display: none;
-}
-
 @page invoice {
   size: A4 portrait;
   margin: 8mm;
@@ -556,8 +552,9 @@ header {
 
   .invoice-print {
     page: invoice;
-    position: relative !important;
-    inset: auto !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 0 !important;
     width: 100% !important;
     max-width: none !important;
     min-height: 0 !important;
@@ -566,6 +563,7 @@ header {
     padding: 2mm 4mm !important;
     font-size: 11px !important;
     break-inside: avoid-page;
+    overflow: hidden !important;
   }
 
   .invoice-print .mt-16 {
@@ -581,27 +579,6 @@ header {
   .invoice-print dl,
   .invoice-print header,
   .invoice-print .border-b {
-    break-inside: avoid;
-  }
-
-  .bill-print-preview {
-    page: invoice;
-    display: block !important;
-    width: 100% !important;
-    min-height: 0 !important;
-    border: 0 !important;
-    background: #fff !important;
-    padding: 2mm 4mm !important;
-    break-inside: avoid-page;
-  }
-
-  .bill-print-preview table {
-    width: 100% !important;
-  }
-
-  .bill-print-preview tr,
-  .bill-print-preview dl,
-  .bill-print-preview header {
     break-inside: avoid;
   }
 
