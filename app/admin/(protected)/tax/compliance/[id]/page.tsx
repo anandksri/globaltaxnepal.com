@@ -6,6 +6,7 @@ import { completeComplianceTask } from "../../actions";
 import { CompleteComplianceTaskForm } from "../../tax-forms";
 import { dueDateState, getComplianceTask } from "@/lib/admin/tax";
 import { requirePermission } from "@/lib/admin/auth";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Compliance task" };
 export const dynamic = "force-dynamic";
@@ -63,7 +64,7 @@ export default async function ComplianceTaskDetailsPage({ params }: { params: Pr
 }
 
 function dateLabel(date: Date) {
-  return date.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" });
+  return formatBsDate(date);
 }
 
 function Detail({ label, value }: { label: string; value: string }) {

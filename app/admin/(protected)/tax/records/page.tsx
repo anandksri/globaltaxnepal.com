@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Plus } from "lucide-react";
 import { listTaxRecords } from "@/lib/admin/tax";
 import { Pagination } from "../pagination";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Client tax records" };
 export const dynamic = "force-dynamic";
@@ -54,7 +55,7 @@ export default async function TaxRecordsPage({
                     <td className="px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={`/admin/tax/records/${record.id}`}>{record.client.displayName}</Link></td>
                     <td className="px-4 py-3">{record.taxType}<span className="mt-0.5 block text-xs text-text-secondary">{record.taxPeriod}</span></td>
                     <td className="px-4 py-3">{record.panNumber || "—"}<span className="mt-0.5 block text-xs text-text-secondary">{record.vatRegistered ? `VAT ${record.vatNumber || "registered"}` : "Not VAT registered"}</span></td>
-                    <td className="whitespace-nowrap px-4 py-3">{record.dueDate ? record.dueDate.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" }) : "—"}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{formatBsDate(record.dueDate)}</td>
                     <td className={`whitespace-nowrap px-4 py-3 font-medium ${record.filingStatus === "FILED" ? "text-success" : "text-text-secondary"}`}>{filingStatusLabel(record.filingStatus)}</td>
                     <td className="whitespace-nowrap px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={`/admin/tax/records/${record.id}`}>View</Link></td>
                   </tr>

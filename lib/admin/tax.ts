@@ -2,6 +2,7 @@ import "server-only";
 
 import { ComplianceStatus, Prisma, TaxFilingStatus } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { adDateToBsDate } from "@/lib/admin/bikram-sambat";
 
 const pageSize = 20;
 
@@ -64,8 +65,8 @@ export async function getTaxFormData(recordId?: string) {
           taxPeriod: record.taxPeriod,
           taxType: record.taxType,
           filingStatus: record.filingStatus,
-          filingDate: record.filingDate?.toISOString().slice(0, 10) ?? "",
-          dueDate: record.dueDate?.toISOString().slice(0, 10) ?? "",
+          filingDate: adDateToBsDate(record.filingDate),
+          dueDate: adDateToBsDate(record.dueDate),
           notes: record.notes ?? "",
           documentIds: record.documents.map((item) => item.documentId),
         }
@@ -104,10 +105,10 @@ export async function getComplianceFormData(taskId?: string) {
           clientId: task.clientId ?? "",
           category: task.category,
           description: task.description ?? "",
-          dueDate: task.dueDate.toISOString().slice(0, 10),
+          dueDate: adDateToBsDate(task.dueDate),
           assignedToId: task.assignedToId ?? "",
           status: task.status,
-          completedAt: task.completedAt?.toISOString().slice(0, 10) ?? "",
+          completedAt: adDateToBsDate(task.completedAt),
           notes: task.notes ?? "",
           documentIds: task.documents.map((item) => item.documentId),
         }

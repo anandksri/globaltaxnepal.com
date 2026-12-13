@@ -8,6 +8,7 @@ import { z } from "zod";
 import { requirePermission, requireSuperAdmin } from "@/lib/admin/auth";
 import { isDocumentForClient } from "@/lib/admin/tax";
 import { getDocumentFileMetadata, maxDocumentSize } from "@/lib/admin/document-storage";
+import { bsDateToAdDate, isValidBsDate } from "@/lib/admin/bikram-sambat";
 import { prisma } from "@/lib/prisma";
 
 export type TaxActionState = {
@@ -17,11 +18,7 @@ export type TaxActionState = {
 
 const optionalDate = z.union([
   z.literal(""),
-  z.string().refine((value) => {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
-    const date = new Date(`${value}T00:00:00.000Z`);
-    return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
-  }, "Enter a valid date."),
+  z.string().refine(isValidBsDate, "Enter a valid BS date."),
 ]);
 const requiredDate = optionalDate.refine((value) => value !== "", "Enter a due date.");
 const taxRecordSchema = z.object({
@@ -69,7 +66,9 @@ function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
 }
 
 function optionalDateValue(value: string) {
-  return value ? new Date(`${value}T00:00:00.000Z`) : null;
+  if (!value) return null;
+  const ad = bsDateToAdDate(value);
+  return ad ? new Date(`${ad}T00:00:00.000Z`) : null;
 }
 
 async function sendTaskAssignedEmail(taskId: string, assignedToId: string, title: string, dueDate: string) {

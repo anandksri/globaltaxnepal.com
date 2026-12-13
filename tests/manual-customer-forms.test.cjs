@@ -179,9 +179,16 @@ test("compliance form offers manual clients and direct document upload instead o
   const React = require("react");
   const { renderToStaticMarkup } = require("react-dom/server");
   const source = compile("app/admin/(protected)/tax/tax-forms.tsx");
+  const bikramSambatModule = {
+    adDateToBsDate: () => "",
+    todayBsDate: () => "2083-08-28",
+  };
   const loaded = new Module(source.filename, module);
   loaded.filename = source.filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(source.filename));
+  loaded.require = (id) => id === "@/lib/admin/bikram-sambat"
+    ? bikramSambatModule
+    : Module.prototype.require.call(loaded, id);
   loaded._compile(source.code, source.filename);
   const html = renderToStaticMarkup(React.createElement(loaded.exports.ComplianceTaskForm, {
     action: async () => ({}),
@@ -190,5 +197,6 @@ test("compliance form offers manual clients and direct document upload instead o
   }));
   assert.match(html, /Create manual client/);
   assert.match(html, /name="uploadDocument"/);
+  assert.match(html, /Any file type, up to 10 MB/);
   assert.doesNotMatch(html, /tax-document-ids/);
 });

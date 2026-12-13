@@ -3,6 +3,7 @@
 import { Upload, X } from "lucide-react";
 import { useActionState, useState } from "react";
 import type { TaxActionState } from "./actions";
+import { adDateToBsDate, todayBsDate } from "@/lib/admin/bikram-sambat";
 
 type BoundAction = (state: TaxActionState, formData: FormData) => Promise<TaxActionState>;
 type ClientOption = {
@@ -96,12 +97,12 @@ export function TaxRecordForm({
           </select>
         </div>
         <div>
-          <label className="form-label" htmlFor="tax-filing-date">Filing date <span className="font-normal text-text-secondary">(optional)</span></label>
-          <input className="form-control" defaultValue={initial?.filingDate ?? ""} id="tax-filing-date" name="filingDate" type="date" />
+          <label className="form-label" htmlFor="tax-filing-date">Filing date <span className="font-normal text-text-secondary">(optional, BS)</span></label>
+          <input className="form-control" defaultValue={adDateToBsDate(initial?.filingDate)} id="tax-filing-date" name="filingDate" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div>
-          <label className="form-label" htmlFor="tax-due-date">Due date <span className="font-normal text-text-secondary">(optional)</span></label>
-          <input className="form-control" defaultValue={initial?.dueDate ?? ""} id="tax-due-date" name="dueDate" type="date" />
+          <label className="form-label" htmlFor="tax-due-date">Due date <span className="font-normal text-text-secondary">(optional, BS)</span></label>
+          <input className="form-control" defaultValue={adDateToBsDate(initial?.dueDate)} id="tax-due-date" name="dueDate" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div className="sm:col-span-2">
           <label className="form-label" htmlFor="tax-notes">Notes <span className="font-normal text-text-secondary">(optional)</span></label>
@@ -190,8 +191,8 @@ export function ComplianceTaskForm({
           <input className="form-control" defaultValue={initial?.category ?? ""} id="compliance-category" maxLength={100} name="category" placeholder="Enter a category" required />
         </div>
         <div>
-          <label className="form-label" htmlFor="compliance-due-date">Due date</label>
-          <input className="form-control" defaultValue={initial?.dueDate ?? ""} id="compliance-due-date" name="dueDate" required type="date" />
+          <label className="form-label" htmlFor="compliance-due-date">Due date <span className="font-normal text-text-secondary">(BS)</span></label>
+          <input className="form-control" defaultValue={adDateToBsDate(initial?.dueDate) || todayBsDate()} id="compliance-due-date" name="dueDate" placeholder="YYYY-MM-DD" required type="text" />
         </div>
         <div>
           <label className="form-label" htmlFor="compliance-assignee">Assign to staff <span className="font-normal text-text-secondary">(required for staff task)</span></label>
@@ -210,8 +211,8 @@ export function ComplianceTaskForm({
           <p className="mt-1 text-xs text-text-secondary">Overdue is determined from the due date until the task is completed.</p>
         </div>
         <div>
-          <label className="form-label" htmlFor="compliance-completed-date">Completion date <span className="font-normal text-text-secondary">(optional)</span></label>
-          <input className="form-control" defaultValue={initial?.completedAt ?? ""} id="compliance-completed-date" name="completedAt" type="date" />
+          <label className="form-label" htmlFor="compliance-completed-date">Completion date <span className="font-normal text-text-secondary">(optional, BS)</span></label>
+          <input className="form-control" defaultValue={adDateToBsDate(initial?.completedAt)} id="compliance-completed-date" name="completedAt" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div className="sm:col-span-2">
           <label className="form-label" htmlFor="compliance-description">Description <span className="font-normal text-text-secondary">(optional)</span></label>
@@ -227,7 +228,7 @@ export function ComplianceTaskForm({
             <label className="flex min-h-28 flex-1 cursor-pointer flex-col items-center justify-center gap-2 border border-dashed border-secondary/50 bg-surface px-4 py-5 text-center transition-colors hover:border-secondary hover:bg-secondary/5" htmlFor="compliance-document">
               <Upload aria-hidden="true" className="size-5 text-secondary" />
               <span className="break-all text-sm font-medium text-primary">{uploadedFileName || "Click to upload a document"}</span>
-              <span className="text-xs text-text-secondary">PDF or image, up to 10 MB</span>
+              <span className="text-xs text-text-secondary">Any file type, up to 10 MB</span>
               <input
                 className="sr-only"
                 id="compliance-document"

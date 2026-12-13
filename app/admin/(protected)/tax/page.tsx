@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTaxDashboard } from "@/lib/admin/tax";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Tax & compliance" };
 export const dynamic = "force-dynamic";
@@ -75,7 +76,7 @@ function DeadlineSection({
                 <p className={`text-xs font-semibold ${entry.state === "overdue" ? "text-error" : entry.state === "due-soon" ? "text-warning" : "text-text-secondary"}`}>
                   {entry.state === "overdue" ? "Overdue" : entry.state === "due-soon" ? "Due soon" : "Upcoming"}
                 </p>
-                <p className="mt-1 text-xs text-text-secondary">{entry.dueDate.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</p>
+                <p className="mt-1 text-xs text-text-secondary">{formatBsDate(entry.dueDate)}</p>
               </div>
             </li>
           ))}
