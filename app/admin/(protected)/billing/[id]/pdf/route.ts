@@ -1,11 +1,7 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import { BillStatus } from "@prisma/client";
 import PDFDocument from "pdfkit";
-import SVGtoPDF from "svg-to-pdfkit";
 import { requirePermission } from "@/lib/admin/auth";
 import { amountInWords, formatCurrency, moneyToCents } from "@/lib/admin/billing";
-import { getDocumentPath } from "@/lib/admin/document-storage";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
 import { formatBsDate } from "@/lib/admin/bikram-sambat";
@@ -42,23 +38,6 @@ export async function GET(
   ]);
   if (!bill) return new Response("Not found", { status: 404 });
 
-  let logo: string | Buffer;
-  try {
-    if (company?.logoStorageKey) {
-      logo = await readFile(await getDocumentPath(company.logoStorageKey));
-    } else {
-      logo = await readFile(
-        path.join(process.cwd(), "public", "assets", "global-tax-nepal-logo.svg"),
-        "utf8",
-      );
-    }
-  } catch (error) {
-    console.error("[admin-billing] Invoice logo could not be loaded.", {
-      name: error instanceof Error ? error.name : "UnknownError",
-    });
-    return new Response("Invoice PDF could not be generated.", { status: 500 });
-  }
-
   const chunks: Buffer[] = [];
   const document = new PDFDocument({ size: "A4", margins: { top: 48, bottom: 48, left: 48, right: 48 } });
   const pdfReady = new Promise<Buffer>((resolve, reject) => {
@@ -89,11 +68,6 @@ export async function GET(
       document.text(line, left, companyY, { width: 280 });
       companyY += 11;
     }
-  }
-  if (typeof logo === "string") {
-    SVGtoPDF(document, logo, 355, 45, { width: 190, height: 33 });
-  } else {
-    document.image(logo, 355, 45, { fit: [190, 33], align: "right", valign: "center" });
   }
   document.fillColor("#167D78").font("Helvetica-Bold").fontSize(18).text("INVOICE", 355, 83, { width: 190, align: "right" });
   document.fillColor("#172B4D").font("Helvetica-Bold").fontSize(11).text(bill.billNumber, 355, 106, { width: 190, align: "right" });

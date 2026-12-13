@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { BillStatus, Prisma } from "@prisma/client";
@@ -103,10 +102,9 @@ export default async function BillDetailsPage({
             </div>
           </div>
           <div className="text-right">
-            <Image alt={company?.name || "Global Tax Nepal"} className="ml-auto h-auto w-52" height={68} priority src={company?.logoStorageKey ? "/admin/settings/logo" : "/assets/global-tax-nepal-logo.svg"} unoptimized={Boolean(company?.logoStorageKey)} width={390} />
             {company?.panNumber && <p className="mt-1 text-xs text-text-secondary">PAN: {company.panNumber}</p>}
             {company?.vatNumber && <p className="text-xs text-text-secondary">VAT: {company.vatNumber}</p>}
-            <h2 className="mt-5 text-2xl font-semibold uppercase tracking-wide text-primary">Invoice</h2>
+            <h2 className="text-2xl font-semibold uppercase tracking-wide text-primary">Invoice</h2>
             <p className="mt-1 font-medium text-text">{bill.billNumber}</p>
             <p className="text-sm text-text-secondary">{statusNames[displayStatus] ?? displayStatus}</p>
           </div>

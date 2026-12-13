@@ -247,3 +247,18 @@ test("bill forms do not create fake print previews and use compact print CSS", (
   assert.match(css, /size: A4 portrait/);
   assert.match(css, /break-inside: avoid-page/);
 });
+
+test("bill and details bill documents do not print company logos", () => {
+  for (const file of [
+    "app/admin/(protected)/billing/[id]/page.tsx",
+    "app/admin/(protected)/details-bills/[id]/page.tsx",
+  ]) {
+    const source = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+    assert.doesNotMatch(source, /<Image/);
+  }
+  const pdfSource = fs.readFileSync(
+    path.join(__dirname, "..", "app/admin/(protected)/billing/[id]/pdf/route.ts"),
+    "utf8",
+  );
+  assert.doesNotMatch(pdfSource, /SVGtoPDF|document\.image/);
+});
