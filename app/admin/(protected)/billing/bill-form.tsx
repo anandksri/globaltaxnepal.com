@@ -381,7 +381,7 @@ export function BillForm({
         </div>
       </section>
 
-      <section aria-label="Printable draft bill" className="draft-invoice-print">
+      <section aria-label="Printable draft bill" className="draft-invoice-print print-target">
         <header className="flex items-start justify-between border-b border-border pb-4">
           <div>
             <h2 className="text-xl font-bold text-primary">{customerMode === "existing" ? selectedClient?.displayName || "Customer" : manualName || "Customer"}</h2>

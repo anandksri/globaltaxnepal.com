@@ -262,3 +262,20 @@ test("bill and details bill documents do not print company logos", () => {
   );
   assert.doesNotMatch(pdfSource, /SVGtoPDF|document\.image/);
 });
+
+test("receipt and payment vouchers have exactly one print target", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app/admin/(protected)/vouchers/voucher-form.tsx"),
+    "utf8",
+  );
+  assert.match(source, /Printable receipt voucher/);
+  assert.match(source, /draft-voucher-print print-target/);
+  const documentSource = fs.readFileSync(
+    path.join(__dirname, "..", "app/admin/(protected)/vouchers/voucher-document.tsx"),
+    "utf8",
+  );
+  assert.match(documentSource, /invoice-print print-target/);
+  const css = fs.readFileSync(path.join(__dirname, "..", "app/globals.css"), "utf8");
+  assert.match(css, /@page \{/);
+  assert.match(css, /\.print-target,\s*\.print-target \*/);
+});

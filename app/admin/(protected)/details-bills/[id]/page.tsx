@@ -77,7 +77,7 @@ export default async function DetailsBillPage({
         </div>
       </div>
 
-      <section className="invoice-print border border-border bg-surface p-5 sm:p-8">
+      <section className="invoice-print print-target border border-border bg-surface p-5 sm:p-8">
         <header className="flex flex-wrap items-start justify-between gap-6 border-b border-border pb-6">
           <div>
             <h2 className="text-xl font-semibold text-primary">{company?.name || "Global Tax Nepal"}</h2>

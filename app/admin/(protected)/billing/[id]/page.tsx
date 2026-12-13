@@ -88,7 +88,7 @@ export default async function BillDetailsPage({
         </div>
       </div>
 
-      <section className="invoice-print border border-border bg-surface p-5 sm:p-8">
+      <section className="invoice-print print-target border border-border bg-surface p-5 sm:p-8">
         <div className="flex flex-wrap items-start justify-between gap-6 border-b border-border pb-6">
           <div className="space-y-2">
             <h2 className="text-xl font-semibold text-primary">

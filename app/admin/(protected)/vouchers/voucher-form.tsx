@@ -306,6 +306,36 @@ export function VoucherForm({
             Clear form
           </button>
         </div>
+        <section aria-label="Printable receipt voucher" className="draft-voucher-print print-target border border-border bg-surface p-5">
+          <header className="flex items-start justify-between border-b border-border pb-4">
+            <div>
+              <h2 className="text-xl font-bold text-primary">Global Tax Nepal</h2>
+            </div>
+            <div className="text-right">
+              <h2 className="text-xl font-bold uppercase text-primary">Receipt Voucher</h2>
+              <p className="mt-1 text-sm">{(useCustomNumber && customVoucherNumber) || initial?.voucherNumber || "DRAFT"}</p>
+            </div>
+          </header>
+          <dl className="grid gap-4 border-b border-border py-5 sm:grid-cols-2">
+            <div>
+              <dt className="text-xs font-semibold uppercase text-text-secondary">Received from</dt>
+              <dd className="mt-1 font-semibold">{customerMode === "existing" ? selectedClient?.displayName || "Customer" : manualName || "Customer"}</dd>
+            </div>
+            <div>
+              <dt className="text-xs font-semibold uppercase text-text-secondary">Voucher date</dt>
+              <dd className="mt-1">{voucherDate} BS</dd>
+            </div>
+          </dl>
+          <div className="mt-5 flex justify-end">
+            <p className="w-full max-w-sm border-t border-border pt-3 text-lg font-bold">
+              <span className="float-left">Amount</span>
+              <span className="float-right">{currencyCode} {Number(amountReceived || "0").toFixed(2)}</span>
+            </p>
+          </div>
+          <div className="mt-16 flex justify-end">
+            <div className="w-56 border-t border-text pt-2 text-center text-xs text-text-secondary">Authorized signature</div>
+          </div>
+        </section>
       </form>
     );
   }
@@ -489,7 +519,7 @@ export function VoucherForm({
         </div>
       </form>
 
-      <aside className="sticky top-24">
+      <aside className="draft-voucher-print print-target sticky top-24">
         <p className="mb-3 text-xs font-medium text-secondary">• Live preview</p>
         <div className="border border-border bg-surface p-5 text-xs text-text-secondary">
           <div className="flex items-start justify-between border-b border-border pb-4">
@@ -505,7 +535,7 @@ export function VoucherForm({
           <div className="mt-4 flex justify-between gap-3">
             <span className="text-right">Document no.<br />{(useCustomNumber && customVoucherNumber) || initial?.voucherNumber || "Automatically assigned"}</span>
           </div>
-          <p className="mt-1 text-right">Date (A.D.)<br />{voucherDate || "-"}</p>
+          <p className="mt-1 text-right">Date (BS)<br />{voucherDate || "-"}</p>
           <div className="mt-5 border-b border-border pb-3">
             <p>Billed to</p>
             <p className="mt-1 font-semibold text-primary">{payeeName || "Customer name"}</p>
