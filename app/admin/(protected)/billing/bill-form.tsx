@@ -381,6 +381,59 @@ export function BillForm({
         </div>
       </section>
 
+      <section aria-label="Printable draft bill" className="draft-invoice-print">
+        <header className="flex items-start justify-between border-b border-border pb-4">
+          <div>
+            <h2 className="text-xl font-bold text-primary">{customerMode === "existing" ? selectedClient?.displayName || "Customer" : manualName || "Customer"}</h2>
+            {customerMode === "existing" && selectedClient?.streetAddress && <p className="text-sm text-text-secondary">{selectedClient.streetAddress}</p>}
+            {customerMode === "manual" && manualAddress && <p className="text-sm text-text-secondary">{manualAddress}</p>}
+          </div>
+          <div className="text-right">
+            <h2 className="text-2xl font-bold uppercase text-primary">Invoice</h2>
+            <p className="mt-1 text-sm font-medium">{useCustomNumber && customBillNumber ? customBillNumber : billNumber || "DRAFT"}</p>
+          </div>
+        </header>
+        <dl className="grid gap-4 border-b border-border py-4 sm:grid-cols-2">
+          <div>
+            <dt className="text-xs font-semibold uppercase text-text-secondary">Bill date</dt>
+            <dd className="mt-1 text-sm">{billDate} BS</dd>
+          </div>
+          <div>
+            <dt className="text-xs font-semibold uppercase text-text-secondary">Customer PAN</dt>
+            <dd className="mt-1 text-sm">{customerMode === "existing" ? selectedClient?.panNumber || "—" : manualPan || "—"}</dd>
+          </div>
+        </dl>
+        <table className="mt-4 w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-border text-xs uppercase text-text-secondary">
+              <th className="py-2 pr-3">Description</th>
+              <th className="px-2 py-2 text-right">Quantity</th>
+              <th className="px-2 py-2 text-right">Rate</th>
+              <th className="py-2 pl-2 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {items.map((item, index) => (
+              <tr key={index}>
+                <td className="py-2 pr-3">{item.description || "—"}</td>
+                <td className="px-2 py-2 text-right">{item.quantity || "0"} {item.unit}</td>
+                <td className="px-2 py-2 text-right">{formatCurrency(/^\d+(?:\.\d+)?$/.test(item.rate) ? BigInt(Math.round(Number(item.rate) * 100)) : 0n, currencyCode)}</td>
+                <td className="py-2 pl-2 text-right">{totals ? formatCurrency(totals.itemAmounts[index]?.amount ?? 0, currencyCode) : formatCurrency(0n, currencyCode)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="mt-4 flex justify-end">
+          <dl className="w-full max-w-xs space-y-2 text-sm">
+            <div className="flex justify-between"><dt>Subtotal</dt><dd>{totals ? formatCurrency(totals.subtotal, currencyCode) : formatCurrency(0n, currencyCode)}</dd></div>
+            <div className="flex justify-between border-t border-border pt-2 font-bold"><dt>Grand total</dt><dd>{totals ? formatCurrency(totals.totalAmount, currencyCode) : formatCurrency(0n, currencyCode)}</dd></div>
+          </dl>
+        </div>
+        <div className="mt-12 flex justify-end">
+          <div className="w-56 border-t border-text pt-2 text-center text-xs text-text-secondary">Authorized signature</div>
+        </div>
+      </section>
+
       <input name="discount" type="hidden" value="0.00" />
       <input name="vatApplied" type="hidden" value="" />
       <input name="vatRate" type="hidden" value="0.00" />
@@ -392,7 +445,7 @@ export function BillForm({
           <Save aria-hidden="true" className="size-4" />
           {isPending ? "Saving…" : "Save bill"}
         </button>
-        <button className="button button-secondary" disabled={!billNumber && !initial} onClick={() => window.print()} type="button">
+        <button className="button button-secondary" onClick={() => window.print()} type="button">
           <Printer aria-hidden="true" className="size-4" />
           Print
         </button>

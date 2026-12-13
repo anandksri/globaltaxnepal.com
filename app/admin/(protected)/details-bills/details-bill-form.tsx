@@ -278,6 +278,44 @@ export function DetailsBillForm({
         </div>
       </section>
 
+      <section aria-label="Printable draft details bill" className="draft-invoice-print">
+        <header className="flex items-start justify-between border-b border-border pb-4">
+          <div>
+            <h2 className="text-xl font-bold text-primary">{customerMode === "existing" ? selectedClient?.displayName || "Customer" : manualName || "Customer"}</h2>
+            {customerMode === "existing" && selectedClient?.streetAddress && <p className="text-sm text-text-secondary">{selectedClient.streetAddress}</p>}
+          </div>
+          <div className="text-right">
+            <h2 className="text-2xl font-bold uppercase text-primary">Details Bill</h2>
+            <p className="mt-1 text-sm font-medium">{useCustomNumber && customBillNumber ? customBillNumber : billNumber || "DRAFT"}</p>
+          </div>
+        </header>
+        <dl className="grid gap-4 border-b border-border py-4 sm:grid-cols-2">
+          <div><dt className="text-xs font-semibold uppercase text-text-secondary">Bill date</dt><dd className="mt-1 text-sm">{billDate} BS</dd></div>
+          <div><dt className="text-xs font-semibold uppercase text-text-secondary">Payment status</dt><dd className="mt-1 text-sm">{paymentStatus}</dd></div>
+        </dl>
+        <table className="mt-4 w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-border text-xs uppercase text-text-secondary">
+              <th className="py-2 pr-3">Description</th>
+              <th className="px-2 py-2 text-right">Quantity</th>
+              <th className="px-2 py-2 text-right">Rate</th>
+              <th className="py-2 pl-2 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-b border-border">
+              <td className="py-3 pr-3">{workDescription || "Details bill service"}</td>
+              <td className="px-2 py-3 text-right">1</td>
+              <td className="px-2 py-3 text-right">{currencyCode} 0.00</td>
+              <td className="py-3 pl-2 text-right">{currencyCode} 0.00</td>
+            </tr>
+          </tbody>
+        </table>
+        <div className="mt-12 flex justify-end">
+          <div className="w-56 border-t border-text pt-2 text-center text-xs text-text-secondary">Authorized signature</div>
+        </div>
+      </section>
+
       <input name="itemDescription" type="hidden" value={workDescription || "Details bill service"} />
       <input name="itemQuantity" type="hidden" value="1" />
       <input name="itemUnit" type="hidden" value="service" />
@@ -295,7 +333,7 @@ export function DetailsBillForm({
           <Save aria-hidden="true" className="size-4" />
           {pending ? "Saving…" : "Save bill"}
         </button>
-        <button className="button button-secondary" disabled={!billNumber && !initial} onClick={() => window.print()} type="button">
+        <button className="button button-secondary" onClick={() => window.print()} type="button">
           <Printer aria-hidden="true" className="size-4" />
           Print
         </button>

@@ -234,14 +234,14 @@ test("compliance task table includes a delete action", () => {
   assert.match(formSource, /Delete the compliance task/);
 });
 
-test("bill forms do not create fake print previews and use compact print CSS", () => {
+test("bill forms provide one draft print target and compact print CSS", () => {
   for (const file of [
     "app/admin/(protected)/billing/bill-form.tsx",
     "app/admin/(protected)/details-bills/details-bill-form.tsx",
   ]) {
     const source = fs.readFileSync(path.join(__dirname, "..", file), "utf8");
-    assert.doesNotMatch(source, /bill-print-preview/);
-    assert.match(source, /disabled={!billNumber && !initial}/);
+    assert.match(source, /draft-invoice-print/);
+    assert.doesNotMatch(source, /disabled={!billNumber && !initial}/);
   }
   const css = fs.readFileSync(path.join(__dirname, "..", "app/globals.css"), "utf8");
   assert.match(css, /size: A4 portrait/);
