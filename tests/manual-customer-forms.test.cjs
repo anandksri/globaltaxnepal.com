@@ -214,3 +214,14 @@ test("compliance form offers manual clients and direct document upload instead o
   assert.match(html, /Any file type, up to 10 MB/);
   assert.doesNotMatch(html, /tax-document-ids/);
 });
+
+test("compliance task table includes a delete action", () => {
+  const pageSource = fs.readFileSync(path.join(__dirname, "..", "app/admin/(protected)/tax/compliance/page.tsx"), "utf8");
+  const actionSource = fs.readFileSync(path.join(__dirname, "..", "app/admin/(protected)/tax/actions.ts"), "utf8");
+  const formSource = fs.readFileSync(path.join(__dirname, "..", "app/admin/(protected)/tax/tax-forms.tsx"), "utf8");
+  assert.match(pageSource, /DeleteComplianceTaskButton/);
+  assert.match(pageSource, /deleteComplianceTask\.bind/);
+  assert.match(actionSource, /export async function deleteComplianceTask/);
+  assert.match(actionSource, /COMPLIANCE_TASK_DELETED/);
+  assert.match(formSource, /Delete the compliance task/);
+});

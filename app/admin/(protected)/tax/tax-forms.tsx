@@ -273,3 +273,35 @@ export function CompleteComplianceTaskForm({ action }: { action: BoundAction }) 
     </form>
   );
 }
+
+export function DeleteComplianceTaskButton({
+  action,
+  taskTitle,
+}: {
+  action: BoundAction;
+  taskTitle: string;
+}) {
+  const [state, formAction, pending] = useActionState(action, {});
+  return (
+    <form
+      action={formAction}
+      className="inline-flex"
+      onSubmit={(event) => {
+        if (!window.confirm(`Delete the compliance task "${taskTitle}"? This cannot be undone.`)) {
+          event.preventDefault();
+        }
+      }}
+    >
+      <button
+        aria-label={`Delete compliance task ${taskTitle}`}
+        className="inline-flex size-8 items-center justify-center border border-error/30 text-error hover:bg-error/5 disabled:cursor-not-allowed disabled:opacity-50"
+        disabled={pending}
+        title="Delete task"
+        type="submit"
+      >
+        {pending ? <span aria-hidden="true" className="text-xs">…</span> : <X aria-hidden="true" className="size-4" strokeWidth={2} />}
+      </button>
+      {state.error && <span className="sr-only" role="alert">{state.error}</span>}
+    </form>
+  );
+}

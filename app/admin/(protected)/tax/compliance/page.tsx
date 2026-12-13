@@ -5,6 +5,8 @@ import { dueDateState, listComplianceTasks } from "@/lib/admin/tax";
 import { Pagination } from "../pagination";
 import { requirePermission } from "@/lib/admin/auth";
 import { formatBsDate } from "@/lib/admin/bikram-sambat";
+import { deleteComplianceTask } from "../actions";
+import { DeleteComplianceTaskButton } from "../tax-forms";
 
 export const metadata: Metadata = { title: "Compliance tracking" };
 export const dynamic = "force-dynamic";
@@ -74,7 +76,12 @@ export default async function CompliancePage({
                       <td className="whitespace-nowrap px-4 py-3">{formatBsDate(task.dueDate)}</td>
                       <td className="px-4 py-3">{task.assignedTo?.name ?? task.assignedTo?.email ?? "Unassigned"}</td>
                       <td className={`whitespace-nowrap px-4 py-3 font-medium ${state === "overdue" ? "text-error" : state === "due-soon" ? "text-warning" : task.status === "COMPLETED" ? "text-success" : "text-secondary"}`}>{state === "overdue" ? "Overdue" : state === "due-soon" ? `${statusLabel(task.status)} · Due soon` : statusLabel(task.status)}</td>
-                      <td className="whitespace-nowrap px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={`/admin/tax/compliance/${task.id}`}>View</Link></td>
+                      <td className="whitespace-nowrap px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <Link className="font-medium text-secondary hover:text-primary" href={`/admin/tax/compliance/${task.id}`}>View</Link>
+                          <DeleteComplianceTaskButton action={deleteComplianceTask.bind(null, task.id)} taskTitle={task.title} />
+                        </div>
+                      </td>
                     </tr>
                   );
                 })}

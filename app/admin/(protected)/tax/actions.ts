@@ -605,6 +605,44 @@ export async function updateComplianceTask(
   redirect(`/admin/tax/compliance/${id.data}`);
 }
 
+export async function deleteComplianceTask(
+  taskId: string,
+  _state: TaxActionState,
+  _formData: FormData,
+): Promise<TaxActionState> {
+  const admin = await requireSuperAdmin();
+  const id = z.string().min(1).max(191).safeParse(taskId);
+  if (!id.success) return { error: "This compliance task could not be found." };
+  try {
+    const result = await prisma.$transaction(async (transaction) => {
+      const task = await transaction.complianceTask.findUnique({
+        where: { id: id.data },
+        select: { title: true },
+      });
+      if (!task) return "missing" as const;
+      await transaction.complianceTask.delete({ where: { id: id.data } });
+      await transaction.activityLog.create({
+        data: {
+          actorId: admin.id,
+          action: "COMPLIANCE_TASK_DELETED",
+          targetType: "ComplianceTask",
+          targetId: id.data,
+          metadata: { title: task.title },
+        },
+      });
+      return "deleted" as const;
+    });
+    if (result === "missing") return { error: "This compliance task could not be found." };
+  } catch (error) {
+    console.error("[admin-tax] Compliance task deletion failed.", {
+      name: error instanceof Error ? error.name : "UnknownError",
+    });
+    return { error: "The compliance task could not be deleted. Please try again." };
+  }
+  revalidateTaxPaths();
+  redirect("/admin/tax/compliance");
+}
+
 export async function completeComplianceTask(
   taskId: string,
   _state: TaxActionState,
