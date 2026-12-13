@@ -315,7 +315,7 @@ function completionDate(status: ComplianceStatus, suppliedDate: string) {
 async function readComplianceUpload(formData: FormData) {
   const value = formData.get("uploadDocument");
   if (!(value instanceof File) || value.name === "") return null;
-  if (value.size === 0) throw new Error("COMPLIANCE_UPLOAD_EMPTY");
+  if (value.size === 0) return null;
   if (value.size > maxDocumentSize) throw new Error("COMPLIANCE_UPLOAD_TOO_LARGE");
   const originalName = value.name.replaceAll("\\", "/").split("/").pop()?.trim() ?? "";
   if (!originalName || originalName.length > 255) throw new Error("COMPLIANCE_UPLOAD_NAME");
@@ -343,9 +343,6 @@ export async function createComplianceTask(
   try {
     uploadedDocument = await readComplianceUpload(formData);
   } catch (error) {
-    if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_EMPTY") {
-      return { error: "Choose a non-empty document file.", fieldErrors: { uploadDocument: "The selected file is empty." } };
-    }
     if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_TOO_LARGE") {
       return { error: "The document must be no larger than 10 MB.", fieldErrors: { uploadDocument: "The document must be no larger than 10 MB." } };
     }
@@ -482,9 +479,6 @@ export async function updateComplianceTask(
   try {
     uploadedDocument = await readComplianceUpload(formData);
   } catch (error) {
-    if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_EMPTY") {
-      return { error: "Choose a non-empty document file.", fieldErrors: { uploadDocument: "The selected file is empty." } };
-    }
     if (error instanceof Error && error.message === "COMPLIANCE_UPLOAD_TOO_LARGE") {
       return { error: "The document must be no larger than 10 MB.", fieldErrors: { uploadDocument: "The document must be no larger than 10 MB." } };
     }

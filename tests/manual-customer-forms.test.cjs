@@ -217,6 +217,12 @@ test("compliance form offers manual clients and direct document upload instead o
   assert.doesNotMatch(html, /tax-document-ids/);
 });
 
+test("optional compliance uploads ignore empty file selections", () => {
+  const actionSource = fs.readFileSync(path.join(__dirname, "..", "app/admin/(protected)/tax/actions.ts"), "utf8");
+  assert.match(actionSource, /if \(value\.size === 0\) return null;/);
+  assert.doesNotMatch(actionSource, /COMPLIANCE_UPLOAD_EMPTY/);
+});
+
 test("compliance task table includes a delete action", () => {
   const pageSource = fs.readFileSync(path.join(__dirname, "..", "app/admin/(protected)/tax/compliance/page.tsx"), "utf8");
   const actionSource = fs.readFileSync(path.join(__dirname, "..", "app/admin/(protected)/tax/actions.ts"), "utf8");
