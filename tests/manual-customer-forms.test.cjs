@@ -279,3 +279,11 @@ test("receipt and payment vouchers have exactly one print target", () => {
   assert.match(css, /@page \{/);
   assert.match(css, /\.print-target,\s*\.print-target \*/);
 });
+
+test("print target is fixed to one A4 page", () => {
+  const css = fs.readFileSync(path.join(__dirname, "..", "app/globals.css"), "utf8");
+  assert.match(css, /size: A4 portrait/);
+  assert.match(css, /height: 297mm !important/);
+  assert.match(css, /break-after: avoid-page !important/);
+  assert.match(css, /page-break-after: avoid !important/);
+});
