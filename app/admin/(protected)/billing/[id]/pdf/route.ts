@@ -8,12 +8,13 @@ import { amountInWords, formatCurrency, moneyToCents } from "@/lib/admin/billing
 import { getDocumentPath } from "@/lib/admin/document-storage";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 function printableDate(value: Date | null) {
-  return value?.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" }) ?? "—";
+  return formatBsDate(value);
 }
 
 export async function GET(

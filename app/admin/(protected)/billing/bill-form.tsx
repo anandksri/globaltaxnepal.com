@@ -68,6 +68,7 @@ export function BillForm({
 }: BillFormProps) {
   const [state, formAction, isPending] = useActionState(action, {});
   const [clientId, setClientId] = useState(initial?.clientId ?? "");
+  const [billDate, setBillDate] = useState(adDateToBsDate(initial?.billDate) || todayBsDate());
   const [items, setItems] = useState<BillItemValue[]>(
     initial?.items ?? [{ ...blankItem }],
   );
@@ -161,6 +162,7 @@ export function BillForm({
               defaultValue={adDateToBsDate(initial?.billDate) || todayBsDate()}
               id="billDate"
               name="billDate"
+              onChange={(event) => setBillDate(event.target.value)}
               required
               type="text"
               placeholder="YYYY-MM-DD"
@@ -376,6 +378,66 @@ export function BillForm({
               {totals ? formatCurrency(totals.totalAmount, currencyCode) : `${currencyCode} 0.00`}
             </strong>
           </div>
+        </div>
+      </section>
+
+      <section aria-label="Printable bill preview" className="bill-print-preview">
+        <header className="flex items-start justify-between gap-6 border-b border-border pb-4">
+          <div>
+            <h2 className="text-xl font-semibold text-primary">Global Tax Nepal</h2>
+            <p className="mt-1 text-sm text-text-secondary">Bill</p>
+          </div>
+          <div className="text-right">
+            <h2 className="text-xl font-semibold uppercase text-primary">Invoice</h2>
+            <p className="mt-1 text-sm">{useCustomNumber && customBillNumber ? customBillNumber : billNumber || "Draft invoice"}</p>
+            <p className="text-sm text-text-secondary">{billDate} BS</p>
+          </div>
+        </header>
+        <div className="grid gap-4 border-b border-border py-4 sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold uppercase text-text-secondary">Bill to</p>
+            <p className="mt-1 font-semibold text-primary">
+              {customerMode === "existing" ? selectedClient?.displayName || "Select a client" : manualName || "Manual customer"}
+            </p>
+            {customerMode === "manual" && manualAddress && <p className="text-sm text-text-secondary">{manualAddress}</p>}
+            {customerMode === "manual" && manualPan && <p className="text-sm text-text-secondary">PAN: {manualPan}</p>}
+          </div>
+          <dl className="grid content-start gap-2 text-sm sm:grid-cols-2">
+            <div><dt className="text-xs text-text-secondary">Bill date</dt><dd>{billDate} BS</dd></div>
+            <div><dt className="text-xs text-text-secondary">Customer</dt><dd>{customerMode === "existing" ? selectedClient?.displayName || "—" : manualName || "—"}</dd></div>
+          </dl>
+        </div>
+        <table className="mt-4 border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-border text-xs uppercase text-text-secondary">
+              <th className="py-2 pr-3">Description</th>
+              <th className="px-2 py-2 text-right">Quantity</th>
+              <th className="px-2 py-2 text-right">Rate</th>
+              <th className="py-2 pl-2 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {items.map((item, index) => (
+              <tr key={index}>
+                <td className="py-2 pr-3">{item.description || "—"}</td>
+                <td className="px-2 py-2 text-right">{item.quantity || "0"} {item.unit}</td>
+                <td className="px-2 py-2 text-right">{formatCurrency(/^\d+(?:\.\d+)?$/.test(item.rate) ? BigInt(Math.round(Number(item.rate) * 100)) : 0n, currencyCode)}</td>
+                <td className="py-2 pl-2 text-right">
+                  {totals ? formatCurrency(totals.itemAmounts[index]?.amount ?? 0, currencyCode) : `${currencyCode} 0.00`}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="mt-4 flex justify-end">
+          <dl className="w-full max-w-xs space-y-1 text-sm">
+            <div className="flex justify-between"><dt>Subtotal</dt><dd>{totals ? formatCurrency(totals.subtotal, currencyCode) : `${currencyCode} 0.00`}</dd></div>
+            <div className="flex justify-between"><dt>Discount</dt><dd>{formatCurrency(0n, currencyCode)}</dd></div>
+            <div className="flex justify-between border-t border-border pt-2 font-semibold"><dt>Grand total</dt><dd>{totals ? formatCurrency(totals.totalAmount, currencyCode) : `${currencyCode} 0.00`}</dd></div>
+          </dl>
+        </div>
+        <div className="mt-8 flex justify-end">
+          <div className="w-56 border-t border-text pt-2 text-center text-xs text-text-secondary">Authorized signature</div>
         </div>
       </section>
 

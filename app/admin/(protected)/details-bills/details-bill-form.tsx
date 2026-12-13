@@ -48,7 +48,9 @@ export function DetailsBillForm({
   initial?: DetailsInitial;
 }) {
   const [state, formAction, pending] = useActionState(action, {});
+  const currencyCode = "NPR";
   const [clientId, setClientId] = useState(initial?.clientId ?? "");
+  const [billDate, setBillDate] = useState(adDateToBsDate(initial?.billDate) || todayBsDate());
   const [useCustomNumber, setUseCustomNumber] = useState(Boolean(initial));
   const [customBillNumber, setCustomBillNumber] = useState(billNumber ?? "");
   const [showPassword, setShowPassword] = useState(false);
@@ -101,6 +103,7 @@ export function DetailsBillForm({
               defaultValue={adDateToBsDate(initial?.billDate) || todayBsDate()}
               id="billDate"
               name="billDate"
+              onChange={(event) => setBillDate(event.target.value)}
               required
               type="text"
               placeholder="YYYY-MM-DD"
@@ -272,6 +275,53 @@ export function DetailsBillForm({
               value={workDescription}
             />
           </div>
+        </div>
+      </section>
+
+      <section aria-label="Printable details bill preview" className="bill-print-preview">
+        <header className="flex items-start justify-between gap-6 border-b border-border pb-4">
+          <div>
+            <h2 className="text-xl font-semibold text-primary">Global Tax Nepal</h2>
+            <p className="mt-1 text-sm text-text-secondary">Details bill</p>
+          </div>
+          <div className="text-right">
+            <h2 className="text-xl font-semibold uppercase text-primary">Details Bill</h2>
+            <p className="mt-1 text-sm">{useCustomNumber && customBillNumber ? customBillNumber : billNumber || "Draft bill"}</p>
+            <p className="text-sm text-text-secondary">{billDate} BS</p>
+          </div>
+        </header>
+        <div className="grid gap-4 border-b border-border py-4 sm:grid-cols-2">
+          <div>
+            <p className="text-xs font-semibold uppercase text-text-secondary">Client</p>
+            <p className="mt-1 font-semibold text-primary">
+              {customerMode === "existing" ? selectedClient?.displayName || "Select a client" : manualName || "Manual customer"}
+            </p>
+          </div>
+          <dl className="grid content-start gap-2 text-sm sm:grid-cols-2">
+            <div><dt className="text-xs text-text-secondary">Bill date</dt><dd>{billDate} BS</dd></div>
+            <div><dt className="text-xs text-text-secondary">Payment status</dt><dd>{paymentStatus}</dd></div>
+          </dl>
+        </div>
+        <table className="mt-4 w-full border-collapse text-left text-sm">
+          <thead>
+            <tr className="border-b border-border text-xs uppercase text-text-secondary">
+              <th className="py-2 pr-3">Description</th>
+              <th className="px-2 py-2 text-right">Quantity</th>
+              <th className="px-2 py-2 text-right">Rate</th>
+              <th className="py-2 pl-2 text-right">Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="border-b border-border">
+              <td className="py-3 pr-3">{workDescription || "Details bill service"}</td>
+              <td className="px-2 py-3 text-right">1</td>
+              <td className="px-2 py-3 text-right">{currencyCode} 0.00</td>
+              <td className="py-3 pl-2 text-right">{currencyCode} 0.00</td>
+            </tr>
+          </tbody>
+        </table>
+        <div className="mt-8 flex justify-end">
+          <div className="w-56 border-t border-text pt-2 text-center text-xs text-text-secondary">Authorized signature</div>
         </div>
       </section>
 
