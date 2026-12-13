@@ -5,6 +5,7 @@ import { notFound } from "next/navigation";
 import { getServiceLabel, getStudentRegistrationNumber, studentIdSchema } from "@/lib/admin/students";
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Student details" };
 export const dynamic = "force-dynamic";
@@ -19,7 +20,7 @@ function Detail({ label, value }: { label: string; value: string | null | undefi
 }
 
 function formatDate(value: Date | null) {
-  return value?.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" }) ?? "—";
+  return value ? formatBsDate(value) : "—";
 }
 
 export default async function StudentDetailsPage({

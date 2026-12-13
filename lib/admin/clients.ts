@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 export const clientIdSchema = z.string().regex(/^c[a-z0-9]{24}$/i);
 
@@ -54,7 +55,11 @@ export const clientFormSchema = z
       z.string().max(30).optional(),
     ),
     registrationDate: z.preprocess(
-      (value) => (value === "" || value == null ? undefined : value),
+      (value) => (value === "" || value == null
+        ? undefined
+        : typeof value === "string"
+        ? normalizeDateInput(value)
+        : value),
       z.iso.date("Enter a valid registration date.").optional(),
     ),
     notes: optionalText(5000),

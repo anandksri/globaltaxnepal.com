@@ -12,6 +12,7 @@ import { z } from "zod";
 import type { BillingActionState } from "@/app/admin/(protected)/billing/actions";
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
+import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 export type AccountActionState = {
   error?: string;
@@ -56,7 +57,7 @@ function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
 
 function accountFormData(formData: FormData) {
   return {
-    date: formData.get("date"),
+    date: normalizeDateInput(String(formData.get("date") ?? "")),
     categoryId: formData.get("categoryId"),
     description: formData.get("description"),
     amount: formData.get("amount"),

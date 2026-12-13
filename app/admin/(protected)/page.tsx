@@ -5,6 +5,7 @@ import { requirePermission } from "@/lib/admin/auth";
 import { getAccountsOverview } from "@/lib/admin/accounts";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
 import { prisma } from "@/lib/prisma";
+import { formatBsDate, formatBsDateTime } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = {
   title: "Overview",
@@ -136,7 +137,7 @@ export default async function AdminOverviewPage() {
                   <p className="mt-1 text-xs text-text-secondary">{enquiry.subject || "Website enquiry"}</p>
                 </div>
                 <time className="text-xs text-text-secondary" dateTime={enquiry.createdAt.toISOString()}>
-                  {enquiry.createdAt.toLocaleString("en-NP", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kathmandu" })}
+                  {formatBsDateTime(enquiry.createdAt)}
                 </time>
               </li>
             ))}
@@ -180,7 +181,7 @@ export default async function AdminOverviewPage() {
                       {student.studentName}
                     </Link>
                     <p className="mt-1 text-xs text-text-secondary">
-                      {student.admissionBatch || "No batch"} · {student.createdAt.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}
+                      {student.admissionBatch || "No batch"} · {formatBsDate(student.createdAt)}
                     </p>
                   </div>
                   <span className="text-xs font-medium text-text-secondary">
@@ -316,10 +317,7 @@ export default async function AdminOverviewPage() {
                   className="text-xs text-text-secondary"
                   dateTime={item.createdAt.toISOString()}
                 >
-                  {item.createdAt.toLocaleString("en-NP", {
-                    dateStyle: "medium",
-                    timeStyle: "short",
-                  })}
+                  {formatBsDateTime(item.createdAt)}
                 </time>
               </li>
             ))}

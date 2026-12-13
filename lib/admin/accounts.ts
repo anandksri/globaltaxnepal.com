@@ -2,6 +2,7 @@ import "server-only";
 
 import { AccountCategoryType, Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
+import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 export const accountPageSize = 20;
 
@@ -12,6 +13,7 @@ const systemIncomeCategories = {
 const systemExpenseCategory = "system-expense-payment-vouchers";
 
 function isValidDate(value: string) {
+  value = normalizeDateInput(value);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
@@ -25,8 +27,8 @@ export function normalizeAccountFilters(
   const requestedPage = Number.isSafeInteger(rawPage) && rawPage > 0 ? Math.min(rawPage, 500) : 1;
   const fromValue = typeof params.from === "string" ? params.from : "";
   const toValue = typeof params.to === "string" ? params.to : "";
-  const from = isValidDate(fromValue) ? fromValue : "";
-  const to = isValidDate(toValue) ? toValue : "";
+  const from = isValidDate(fromValue) ? normalizeDateInput(fromValue) : "";
+  const to = isValidDate(toValue) ? normalizeDateInput(toValue) : "";
   const categoryId =
     typeof params.category === "string" && params.category.length <= 191
       ? params.category

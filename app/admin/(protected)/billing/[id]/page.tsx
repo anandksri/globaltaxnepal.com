@@ -15,6 +15,7 @@ import {
 import { getBillDetail } from "@/lib/admin/billing-data";
 import { prisma } from "@/lib/prisma";
 import { z } from "zod";
+import { formatBsDate, todayBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Bill details" };
 export const dynamic = "force-dynamic";
@@ -29,7 +30,7 @@ const statusNames: Record<string, string> = {
 };
 
 function formatDate(value: Date | null) {
-  return value?.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" }) ?? "—";
+  return value ? formatBsDate(value) : "—";
 }
 
 function Detail({ label, value }: { label: string; value: string | null | undefined }) {
@@ -222,7 +223,7 @@ export default async function BillDetailsPage({
         )}
 
         {allowPayment && outstanding.greaterThan(0) && (
-          <PaymentForm action={recordPayment.bind(null, bill.id)} today={new Date().toISOString().slice(0, 10)} />
+          <PaymentForm action={recordPayment.bind(null, bill.id)} today={todayBsDate()} />
         )}
         {allowCancel && <CancelBillForm action={cancelBill.bind(null, bill.id)} />}
       </section>

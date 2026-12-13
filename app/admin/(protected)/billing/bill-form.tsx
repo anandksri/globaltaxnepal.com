@@ -8,6 +8,7 @@ import {
   type BillInput,
 } from "@/lib/admin/billing";
 import type { BillingActionState } from "./actions";
+import { adDateToBsDate, todayBsDate } from "@/lib/admin/bikram-sambat";
 
 type ClientOption = {
   id: string;
@@ -153,16 +154,16 @@ export function BillForm({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="form-label" htmlFor="billDate">
-              Date (A.D.) <span className="text-error">*</span>
+              Date (BS) <span className="text-error">*</span>
             </label>
             <input
               className="form-control"
-              defaultValue={initial?.billDate ?? today}
+              defaultValue={adDateToBsDate(initial?.billDate) || todayBsDate()}
               id="billDate"
-              max="9999-12-31"
               name="billDate"
               required
-              type="date"
+              type="text"
+              placeholder="YYYY-MM-DD"
             />
           </div>
           <div>

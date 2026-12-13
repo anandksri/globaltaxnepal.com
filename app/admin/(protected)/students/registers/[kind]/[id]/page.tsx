@@ -6,6 +6,7 @@ import { isRegisterKind, registerDefinitions, validateRegisterData, type Registe
 import { prisma } from "@/lib/prisma";
 import { requireRegisterAccess } from "../../access";
 import { getRegisterOptions } from "../../options";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const dynamic = "force-dynamic";
 
@@ -140,7 +141,7 @@ export default async function RegisterDetailsPage({ params }: { params: Promise<
             return <tr className="border-t border-border" key={bill.id}>
               <td className="py-3"><Link className="text-secondary" href={bill.billType === "DETAILS" ? `/admin/details-bills/${bill.id}` : `/admin/billing/${bill.id}`}>{bill.billNumber}</Link></td>
               <td>{bill.status.replaceAll("_", " ")}</td><td>{bill.currencyCode} {bill.totalAmount.toFixed(2)}</td><td>{bill.currencyCode} {received.toFixed(2)}</td>
-              <td>{due ? `${bill.currencyCode} ${due.toFixed(2)}` : "—"}</td><td>{bill.dueDate?.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" }) ?? "—"}</td>
+              <td>{due ? `${bill.currencyCode} ${due.toFixed(2)}` : "—"}</td><td>{bill.dueDate ? formatBsDate(bill.dueDate) : "—"}</td>
             </tr>;
           })}</tbody>
         </table></div>}

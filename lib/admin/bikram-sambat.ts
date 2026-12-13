@@ -15,6 +15,11 @@ export function bsDateToAdDate(value: string) {
   return isValidBsDate(value) ? BSToAD(value) : "";
 }
 
+export function normalizeDateInput(value: string) {
+  if (!value) return "";
+  return isValidBsDate(value) ? bsDateToAdDate(value) : value;
+}
+
 export function adDateToBsDate(value: Date | string | null | undefined) {
   if (!value) return "";
   const ad = value instanceof Date ? value.toISOString().slice(0, 10) : value.slice(0, 10);

@@ -3,6 +3,7 @@
 import { useActionState, useState } from "react";
 import { Printer } from "lucide-react";
 import type { BillingActionState } from "@/app/admin/(protected)/billing/actions";
+import { todayBsDate } from "@/lib/admin/bikram-sambat";
 
 type BoundAction = (state: BillingActionState, formData: FormData) => Promise<BillingActionState>;
 
@@ -20,8 +21,8 @@ export function MarkDetailsBillPaidForm({ action }: { action: BoundAction }) {
   return (
     <form action={formAction} className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
       <div>
-        <label className="form-label" htmlFor="details-payment-date">Payment date</label>
-        <input className="form-control" defaultValue={new Date().toISOString().slice(0, 10)} id="details-payment-date" name="paymentDate" required type="date" />
+        <label className="form-label" htmlFor="details-payment-date">Payment date (BS)</label>
+        <input className="form-control" defaultValue={todayBsDate()} id="details-payment-date" name="paymentDate" placeholder="YYYY-MM-DD" required type="text" />
       </div>
       <div>
         <label className="form-label" htmlFor="details-payment-method">Method</label>

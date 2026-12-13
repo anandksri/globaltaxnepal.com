@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export function VoucherDocument({
   title,
@@ -68,7 +69,7 @@ export function VoucherDocument({
         </div>
         <div>
           <dt className="text-xs font-medium text-text-secondary">Voucher date</dt>
-          <dd className="mt-1 text-sm text-text">{date.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</dd>
+          <dd className="mt-1 text-sm text-text">{formatBsDate(date)}</dd>
         </div>
         <div>
           <dt className="text-xs font-medium text-text-secondary">{descriptionLabel}</dt>

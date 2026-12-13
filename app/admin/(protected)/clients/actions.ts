@@ -12,6 +12,7 @@ import {
   removeStoredDocument,
 } from "@/lib/admin/document-storage";
 import { prisma } from "@/lib/prisma";
+import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 export type ClientActionState = {
   error?: string;
@@ -41,7 +42,11 @@ const clientDocumentSchema = z.object({
   title: optionalDocumentText(200),
   category: z.nativeEnum(DocumentCategory),
   date: z.preprocess(
-    (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
+    (value) => (typeof value === "string" && value.trim() === ""
+      ? undefined
+      : typeof value === "string"
+      ? normalizeDateInput(value)
+      : value),
     z.iso.date().optional(),
   ),
 });

@@ -8,6 +8,7 @@ import { clientIdSchema, getClientIdLabel } from "@/lib/admin/clients";
 import { requirePermission } from "@/lib/admin/auth";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
 import { prisma } from "@/lib/prisma";
+import { formatBsDate, formatBsDateTime } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Client details" };
 export const dynamic = "force-dynamic";
@@ -164,24 +165,17 @@ export default async function ClientDetailsPage({
             label="Registration date"
             value={
               client.registrationDate
-                ? client.registrationDate.toLocaleDateString("en-NP", {
-                    dateStyle: "medium",
-                    timeZone: "UTC",
-                  })
+                ? formatBsDate(client.registrationDate)
                 : null
             }
           />
           <Detail
             label="Created date"
-            value={client.createdAt.toLocaleDateString("en-NP", {
-              dateStyle: "medium",
-            })}
+            value={formatBsDate(client.createdAt)}
           />
           <Detail
             label="Last updated"
-            value={client.updatedAt.toLocaleDateString("en-NP", {
-              dateStyle: "medium",
-            })}
+            value={formatBsDate(client.updatedAt)}
           />
         </div>
         <div className="mt-5">
@@ -217,7 +211,7 @@ export default async function ClientDetailsPage({
                   const outstanding = bill.status === "DRAFT" || bill.status === "CANCELLED" ? new Prisma.Decimal(0) : bill.totalAmount.sub(paid);
                   return <tr key={bill.id}>
                     <td className="px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={bill.billType === "DETAILS" ? `/admin/details-bills/${bill.id}` : `/admin/billing/${bill.id}`}>{bill.billNumber}</Link></td>
-                    <td className="whitespace-nowrap px-4 py-3">{bill.billDate.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{formatBsDate(bill.billDate)}</td>
                     <td className="px-4 py-3">{bill.billType === "DETAILS" ? "Details bill" : "Normal bill"}</td>
                     <td className="px-4 py-3">{bill.status.replaceAll("_", " ")}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">{formatCurrency(moneyToCents(bill.totalAmount.toFixed(2)), bill.currencyCode)}</td>
@@ -234,7 +228,7 @@ export default async function ClientDetailsPage({
           <h2 className="border-b border-border px-5 py-4 font-semibold text-primary">Receipt vouchers</h2>
           {receipts.length === 0 ? <p className="px-5 py-6 text-sm text-text-secondary">No receipt vouchers are linked to this client.</p> : (
             <ul className="divide-y divide-border">{receipts.map((receipt) => <li className="flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-sm" key={receipt.id}>
-              <div><Link className="font-medium text-secondary hover:text-primary" href={`/admin/receipt-vouchers/${receipt.id}`}>{receipt.voucherNumber}</Link><p className="mt-1 text-xs text-text-secondary">{receipt.voucherDate.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</p></div>
+              <div><Link className="font-medium text-secondary hover:text-primary" href={`/admin/receipt-vouchers/${receipt.id}`}>{receipt.voucherNumber}</Link><p className="mt-1 text-xs text-text-secondary">{formatBsDate(receipt.voucherDate)}</p></div>
               <span className="font-medium text-primary">{formatCurrency(moneyToCents(receipt.amount.toFixed(2)), receipt.currencyCode)}</span>
             </li>)}</ul>
           )}
@@ -252,7 +246,7 @@ export default async function ClientDetailsPage({
               <span className="text-text-secondary">
                 {document.category.replaceAll("_", " ")}
                 {document.documentDate &&
-                  ` · ${document.documentDate.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}`}
+                  ` · ${formatBsDate(document.documentDate)}`}
               </span>
             </li>)}</ul>
           )}

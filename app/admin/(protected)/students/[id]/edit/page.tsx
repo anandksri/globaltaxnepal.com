@@ -5,6 +5,7 @@ import { updateStudent } from "../../actions";
 import { StudentForm, type StudentFormValues } from "../../student-form";
 import { studentIdSchema } from "@/lib/admin/students";
 import { requirePermission } from "@/lib/admin/auth";
+import { adDateToBsDate } from "@/lib/admin/bikram-sambat";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = { title: "Edit student registration" };
@@ -47,22 +48,22 @@ export default async function EditStudentPage({
     courseName: student.courseName ?? "",
     workDescription: student.workDescription ?? "",
     assignedToId: student.assignedToId ?? "",
-    expectedCompletionDate: student.expectedCompletionDate?.toISOString().slice(0, 10) ?? "",
+    expectedCompletionDate: adDateToBsDate(student.expectedCompletionDate),
     totalAmount: student.totalAmount.toFixed(2),
     receivedAmount: student.receivedAmount.toFixed(2),
     paymentMethod: student.paymentMethod ?? "",
-    dueDate: student.dueDate?.toISOString().slice(0, 10) ?? "",
+    dueDate: adDateToBsDate(student.dueDate),
     portalWebsite: student.portalWebsite ?? "",
     portalUserId: student.portalUserId ?? "",
     receptionReceivedBy: student.receptionReceivedBy ?? "",
-    receptionDate: student.receptionDate?.toISOString().slice(0, 10) ?? "",
+    receptionDate: adDateToBsDate(student.receptionDate),
     checkingVerifiedBy: student.checkingVerifiedBy ?? "",
-    checkingDate: student.checkingDate?.toISOString().slice(0, 10) ?? "",
+    checkingDate: adDateToBsDate(student.checkingDate),
     accountsCheckedBy: student.accountsCheckedBy ?? "",
-    accountsCheckDate: student.accountsCheckDate?.toISOString().slice(0, 10) ?? "",
+    accountsCheckDate: adDateToBsDate(student.accountsCheckDate),
     approvalStatus: student.approvalStatus,
     approvedBy: student.approvedBy ?? "",
-    approvalDate: student.approvalDate?.toISOString().slice(0, 10) ?? "",
+    approvalDate: adDateToBsDate(student.approvalDate),
     remarks: student.remarks ?? "",
     discussionNotes: student.discussionNotes ?? "",
   };

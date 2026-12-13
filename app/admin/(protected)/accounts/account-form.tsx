@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useActionState } from "react";
 import type { BillingActionState } from "@/app/admin/(protected)/billing/actions";
+import { adDateToBsDate, todayBsDate } from "@/lib/admin/bikram-sambat";
 
 type BoundAction = (
   state: BillingActionState,
@@ -66,7 +67,7 @@ export function AccountForm({
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   const accountCurrency = currencyCode ?? initial?.currencyCode ?? "NPR";
-  const [date, setDate] = useState(initial?.date ?? new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(adDateToBsDate(initial?.date) || todayBsDate());
   const [amount, setAmount] = useState(initial?.amount ?? "");
   const [method, setMethod] = useState(initial?.method ?? "CASH");
   const [clientId, setClientId] = useState(initial?.clientId ?? "");
@@ -109,8 +110,8 @@ export function AccountForm({
             </div>
           </div>
           <div>
-            <label className="form-label" htmlFor="account-date">Income date</label>
-            <input className="form-control" id="account-date" name="date" onChange={(event) => setDate(event.target.value)} required type="date" value={date} />
+            <label className="form-label" htmlFor="account-date">Income date (BS)</label>
+            <input className="form-control" id="account-date" name="date" onChange={(event) => setDate(event.target.value)} placeholder="YYYY-MM-DD" required type="text" value={date} />
             {fieldError("date")}
           </div>
           <div>
@@ -162,8 +163,8 @@ export function AccountForm({
             <p className="mt-1 text-xs text-text-secondary">A linked voucher is represented once in expense totals.</p>
           </div>
           <div>
-            <label className="form-label" htmlFor="account-date">Expense date</label>
-            <input className="form-control" id="account-date" name="date" onChange={(event) => setDate(event.target.value)} required type="date" value={date} />
+            <label className="form-label" htmlFor="account-date">Expense date (BS)</label>
+            <input className="form-control" id="account-date" name="date" onChange={(event) => setDate(event.target.value)} placeholder="YYYY-MM-DD" required type="text" value={date} />
             {fieldError("date")}
           </div>
           <div>

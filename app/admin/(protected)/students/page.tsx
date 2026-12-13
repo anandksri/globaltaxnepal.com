@@ -6,6 +6,7 @@ import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
 import { registerDefinitions, type RegisterKind } from "@/lib/admin/office-registers";
 import { registerModules } from "./registers/access";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Student details" };
 export const dynamic = "force-dynamic";
@@ -160,7 +161,7 @@ export default async function StudentsPage({
                         {student.studentName}
                       </Link>
                       <p className="mt-1 text-xs text-text-secondary">
-                        Added {student.createdAt.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}
+                        Added {formatBsDate(student.createdAt)}
                       </p>
                     </td>
                     <td className="px-4 py-3">{student.mobile || "—"}</td>

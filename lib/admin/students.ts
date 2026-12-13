@@ -4,6 +4,7 @@ import {
   StudentServiceType,
 } from "@prisma/client";
 import { z } from "zod";
+import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 export const studentIdSchema = z.string().regex(/^c[a-z0-9]{24}$/i);
 
@@ -20,6 +21,8 @@ const optionalDate = z.preprocess(
   (value) =>
     value == null || (typeof value === "string" && value.trim() === "")
       ? undefined
+      : typeof value === "string"
+      ? normalizeDateInput(value)
       : value,
   z.iso.date().optional(),
 );

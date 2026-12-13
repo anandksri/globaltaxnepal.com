@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 type AccountEntry = {
   id: string;
@@ -76,11 +77,11 @@ export function AccountList({
         </div>
         <div>
           <label className="form-label" htmlFor={`${type}-from`}>From</label>
-          <input className="form-control" defaultValue={from} id={`${type}-from`} name="from" type="date" />
+          <input className="form-control" defaultValue={from} id={`${type}-from`} name="from" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div>
           <label className="form-label" htmlFor={`${type}-to`}>To</label>
-          <input className="form-control" defaultValue={to} id={`${type}-to`} name="to" type="date" />
+          <input className="form-control" defaultValue={to} id={`${type}-to`} name="to" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <button className="button button-primary self-end" type="submit">
           <Search aria-hidden="true" className="size-4" strokeWidth={1.75} />
@@ -113,7 +114,7 @@ export function AccountList({
                 {entries.map((entry) => (
                   <tr className="hover:bg-background/70" key={entry.id}>
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-primary">{entry.number}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{entry.date.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{formatBsDate(entry.date)}</td>
                     <td className="max-w-56 truncate px-4 py-3">{entry.party}</td>
                     <td className="whitespace-nowrap px-4 py-3">{entry.category}</td>
                     <td className="max-w-72 truncate px-4 py-3 text-text-secondary">{entry.description}</td>
@@ -163,7 +164,7 @@ export function AccountEntriesTable({
               {entries.map((entry) => (
                 <tr key={entry.id}>
                   <td className="whitespace-nowrap px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={entry.href}>{entry.number}</Link></td>
-                  <td className="whitespace-nowrap px-4 py-3">{entry.date.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{formatBsDate(entry.date)}</td>
                   <td className="max-w-48 truncate px-4 py-3">{entry.party}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">{formatCurrency(moneyToCents(entry.amount), entry.currencyCode)}</td>
                 </tr>

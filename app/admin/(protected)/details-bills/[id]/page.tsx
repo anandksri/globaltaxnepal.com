@@ -13,12 +13,13 @@ import {
 } from "../details-bill-controls";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
 import { prisma } from "@/lib/prisma";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Details bill" };
 export const dynamic = "force-dynamic";
 
 function dateLabel(date: Date | null) {
-  return date?.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" }) ?? "—";
+  return date ? formatBsDate(date) : "—";
 }
 
 function Detail({ label, value }: { label: string; value: string | null | undefined }) {

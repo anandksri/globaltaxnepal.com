@@ -20,6 +20,12 @@ const billingSource = compile("lib/admin/billing.ts");
 const billingModule = new Module(billingSource.filename, module);
 billingModule.filename = billingSource.filename;
 billingModule.paths = Module._nodeModulePaths(path.dirname(billingSource.filename));
+billingModule.require = (id) => id === "@/lib/admin/bikram-sambat"
+  ? {
+      isValidBsDate: () => false,
+      normalizeDateInput: (value) => value,
+    }
+  : Module.prototype.require.call(billingModule, id);
 billingModule._compile(billingSource.code, billingSource.filename);
 
 function loadActions(file, transaction) {
@@ -30,6 +36,10 @@ function loadActions(file, transaction) {
     "next/cache": { revalidatePath() {} },
     "next/navigation": { redirect: (url) => { throw new Error(`NEXT_REDIRECT ${url}`); } },
     "@/lib/admin/billing": billingModule.exports,
+    "@/lib/admin/bikram-sambat": {
+      normalizeDateInput: (value) => value,
+      isValidBsDate: () => false,
+    },
     "@/lib/admin/auth": { requirePermission: async () => ({ id: "admin" }) },
     "@/lib/admin/sensitive-data": { encryptSensitiveText: () => null },
     "@/lib/prisma": { prisma: { $transaction: (callback) => callback(transaction) } },
@@ -163,7 +173,11 @@ test("forms without clients offer manual entry instead of an empty client select
     const loaded = new Module(source.filename, module);
     loaded.filename = source.filename;
     loaded.paths = Module._nodeModulePaths(path.dirname(source.filename));
-    loaded.require = (id) => id === "@/lib/admin/billing" ? billingModule.exports : Module.prototype.require.call(loaded, id);
+    loaded.require = (id) => id === "@/lib/admin/billing"
+      ? billingModule.exports
+      : id === "@/lib/admin/bikram-sambat"
+      ? { adDateToBsDate: () => "", todayBsDate: () => "2083-08-28" }
+      : Module.prototype.require.call(loaded, id);
     loaded._compile(source.code, source.filename);
     const html = renderToStaticMarkup(React.createElement(loaded.exports[component], {
       ...props,

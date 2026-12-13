@@ -3,6 +3,7 @@ import Link from "next/link";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
 import { getReportsDashboard } from "@/lib/admin/reports";
 import { ExportLinks, ReportFilters, SummaryGrid } from "./report-components";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Reports" };
 export const dynamic = "force-dynamic";
@@ -58,7 +59,7 @@ export default async function ReportsDashboard({
               <thead className="bg-background text-xs uppercase tracking-wide text-text-secondary"><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Reference</th><th className="px-4 py-3">Party</th><th className="px-4 py-3">Description</th><th className="px-4 py-3">Type</th><th className="px-4 py-3 text-right">Amount</th></tr></thead>
               <tbody className="divide-y divide-border">
                 {data.activity.map((item) => <tr key={item.id}>
-                  <td className="whitespace-nowrap px-4 py-3">{item.date.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{formatBsDate(item.date)}</td>
                   <td className="whitespace-nowrap px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={item.href}>{item.reference}</Link></td>
                   <td className="max-w-48 truncate px-4 py-3">{item.party}</td>
                   <td className="max-w-64 truncate px-4 py-3 text-text-secondary">{item.description}</td>

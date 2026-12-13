@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export type VoucherListEntry = {
   id: string;
@@ -70,7 +71,7 @@ export function VoucherList({
                   <tr key={entry.id}>
                     <td className="whitespace-nowrap px-4 py-3 font-medium text-primary">{entry.number}</td>
                     <td className="px-4 py-3">{entry.party}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{entry.date.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{formatBsDate(entry.date)}</td>
                     <td className="px-4 py-3">{entry.method.replaceAll("_", " ").toLowerCase()}</td>
                     <td className="whitespace-nowrap px-4 py-3 text-right">{entry.currencyCode} {entry.amount}</td>
                     <td className="px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={`${root}/${entry.id}`}>View</Link></td>

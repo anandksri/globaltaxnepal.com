@@ -4,6 +4,7 @@ import { useActionState, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import { Download, Printer, RotateCcw, Save } from "lucide-react";
 import type { BillingActionState } from "@/app/admin/(protected)/billing/actions";
+import { adDateToBsDate, todayBsDate } from "@/lib/admin/bikram-sambat";
 
 type BoundAction = (state: BillingActionState, formData: FormData) => Promise<BillingActionState>;
 
@@ -55,7 +56,7 @@ export function VoucherForm({
   const [payeeName, setPayeeName] = useState(initial?.payeeName ?? "");
   const [paymentPurpose, setPaymentPurpose] = useState(initial?.purpose ?? "");
   const [paymentMethod, setPaymentMethod] = useState(initial?.method ?? "CASH");
-  const [voucherDate, setVoucherDate] = useState(initial?.voucherDate ?? new Date().toISOString().slice(0, 10));
+  const [voucherDate, setVoucherDate] = useState(adDateToBsDate(initial?.voucherDate) || todayBsDate());
   const [customerMode, setCustomerMode] = useState<"existing" | "manual">(
     clients.length === 0 || (kind === "payment" && !!initial?.payeeName && !clients.some((client) => client.displayName === initial.payeeName)) ? "manual" : "existing",
   );
@@ -87,7 +88,7 @@ export function VoucherForm({
     setPayeeName("");
     setPaymentPurpose("");
     setPaymentMethod("CASH");
-    setVoucherDate(new Date().toISOString().slice(0, 10));
+    setVoucherDate(todayBsDate());
     setCustomerMode(clients.length ? "existing" : "manual");
     setManualName("");
     setManualCompanyName("");
@@ -111,15 +112,15 @@ export function VoucherForm({
           </h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="voucherDate">Date (A.D.) <span className="text-error">*</span></label>
+              <label className="form-label" htmlFor="voucherDate">Date (BS) <span className="text-error">*</span></label>
               <input
                 className="form-control"
-                defaultValue={initial?.voucherDate ?? new Date().toISOString().slice(0, 10)}
+                defaultValue={adDateToBsDate(initial?.voucherDate) || todayBsDate()}
                 id="voucherDate"
-                max="9999-12-31"
                 name="voucherDate"
                 required
-                type="date"
+                type="text"
+                placeholder="YYYY-MM-DD"
               />
             </div>
             <div>
@@ -324,15 +325,15 @@ export function VoucherForm({
           </h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="voucherDate">Date (A.D.) <span className="text-error">*</span></label>
+              <label className="form-label" htmlFor="voucherDate">Date (BS) <span className="text-error">*</span></label>
               <input
                 className="form-control"
                 id="voucherDate"
-                max="9999-12-31"
                 name="voucherDate"
                 onChange={(event) => setVoucherDate(event.target.value)}
                 required
-                type="date"
+                type="text"
+                placeholder="YYYY-MM-DD"
                 value={voucherDate}
               />
             </div>

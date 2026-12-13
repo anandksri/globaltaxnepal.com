@@ -5,6 +5,7 @@ import { z } from "zod";
 import { DeleteDocumentButton } from "../document-controls";
 import { deleteDocument } from "../actions";
 import { documentCategoryLabel, getDocument } from "@/lib/admin/documents";
+import { formatBsDate, formatBsDateTime } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Document details" };
 export const dynamic = "force-dynamic";
@@ -40,15 +41,12 @@ export default async function DocumentDetailsPage({ params }: { params: Promise<
           <Detail
             label="Attachment date"
             value={
-              document.documentDate?.toLocaleDateString("en-NP", {
-                dateStyle: "medium",
-                timeZone: "UTC",
-              }) ?? "—"
+              document.documentDate ? formatBsDate(document.documentDate) : "—"
             }
           />
-          <Detail label="Uploaded" value={document.createdAt.toLocaleString("en-NP", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" })} />
+          <Detail label="Uploaded" value={formatBsDateTime(document.createdAt)} />
           <Detail label="Uploaded by" value={document.uploadedBy.name ?? document.uploadedBy.email} />
-          <Detail label="Last updated" value={document.updatedAt.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })} />
+          <Detail label="Last updated" value={formatBsDate(document.updatedAt)} />
           <div className="sm:col-span-2">
             <dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Description</dt>
             <dd className="mt-1 whitespace-pre-wrap text-sm text-primary">{document.description || "—"}</dd>

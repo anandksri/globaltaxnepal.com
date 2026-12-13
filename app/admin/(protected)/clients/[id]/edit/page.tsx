@@ -5,6 +5,7 @@ import { updateClient } from "../../actions";
 import { ClientForm, type ClientFormValues } from "../../client-form";
 import { clientIdSchema } from "@/lib/admin/clients";
 import { requirePermission } from "@/lib/admin/auth";
+import { adDateToBsDate } from "@/lib/admin/bikram-sambat";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = { title: "Edit client" };
@@ -43,7 +44,7 @@ export default async function EditClientPage({
     vatRegistered: client.vatRegistered,
     vatNumber: client.vatNumber ?? "",
     registrationDate: client.registrationDate
-      ? client.registrationDate.toISOString().slice(0, 10)
+      ? adDateToBsDate(client.registrationDate)
       : "",
     notes: client.notes ?? "",
     isActive: client.isActive,

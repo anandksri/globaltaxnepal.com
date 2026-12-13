@@ -4,6 +4,7 @@ import { logoutAdmin } from "@/app/admin/actions";
 import { requireAdmin } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
 import { AccountProfileForm, ChangePasswordForm } from "../settings-forms";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Account settings" };
 export const dynamic = "force-dynamic";
@@ -21,7 +22,7 @@ export default async function AccountSettingsPage() {
         <AccountProfileForm user={user} />
         <dl className="grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
           <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Role</dt><dd className="mt-1 text-sm text-primary">{user.role.name.replaceAll("_", " ")}</dd></div>
-          <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Account created</dt><dd className="mt-1 text-sm text-primary">{user.createdAt.toLocaleDateString("en-NP", { dateStyle: "medium" })}</dd></div>
+          <div><dt className="text-xs font-semibold uppercase tracking-wide text-text-secondary">Account created</dt><dd className="mt-1 text-sm text-primary">{formatBsDate(user.createdAt)}</dd></div>
         </dl>
       </section>
       <section className="space-y-4 border border-border bg-surface p-5 sm:p-7">

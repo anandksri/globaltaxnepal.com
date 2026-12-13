@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
+import { formatBsDateTime } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Website enquiries" };
 export const dynamic = "force-dynamic";
@@ -36,7 +37,7 @@ export default async function EnquiriesPage({ searchParams }: { searchParams: Pr
                 <div>
                   <h2 className="text-base font-semibold text-primary">{enquiry.name}</h2>
                   <time className="mt-1 block text-xs text-text-secondary" dateTime={enquiry.createdAt.toISOString()}>
-                    {enquiry.createdAt.toLocaleString("en-NP", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Kathmandu" })}
+                    {formatBsDateTime(enquiry.createdAt)}
                   </time>
                 </div>
                 <span className={`text-xs font-medium ${enquiry.emailStatus === "SENT" ? "text-success" : "text-error"}`}>

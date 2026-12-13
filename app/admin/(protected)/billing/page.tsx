@@ -9,6 +9,7 @@ import {
   normalizeBillFilters,
 } from "@/lib/admin/billing-data";
 import { prisma } from "@/lib/prisma";
+import { adDateToBsDate, formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Normal bills" };
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ const statusLabels: Record<string, string> = {
 };
 
 function formatDate(date: Date) {
-  return date.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" });
+  return formatBsDate(date);
 }
 
 function statusStyle(status: string) {
@@ -103,11 +104,11 @@ export default async function BillingPage({
           </div>
           <div>
             <label className="form-label" htmlFor="bill-from">From</label>
-            <input className="form-control" defaultValue={filters.from} id="bill-from" name="from" type="date" />
+            <input className="form-control" defaultValue={adDateToBsDate(filters.from)} id="bill-from" name="from" placeholder="YYYY-MM-DD" type="text" />
           </div>
           <div>
             <label className="form-label" htmlFor="bill-to">To</label>
-            <input className="form-control" defaultValue={filters.to} id="bill-to" name="to" type="date" />
+            <input className="form-control" defaultValue={adDateToBsDate(filters.to)} id="bill-to" name="to" placeholder="YYYY-MM-DD" type="text" />
           </div>
           <button className="button button-secondary" type="submit">Apply filters</button>
         </form>

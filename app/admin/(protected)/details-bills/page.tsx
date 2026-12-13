@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { BillStatus } from "@prisma/client";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
 import { listDetailsBills } from "@/lib/admin/details-bills";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Details bills" };
 export const dynamic = "force-dynamic";
@@ -23,7 +24,7 @@ function isStatus(value: string) {
 }
 
 function dateLabel(date: Date) {
-  return date.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" });
+  return formatBsDate(date);
 }
 
 export default async function DetailsBillsPage({

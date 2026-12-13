@@ -14,6 +14,7 @@ import {
 } from "@/lib/admin/billing";
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
+import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 export type BillingActionState = {
   error?: string;
@@ -369,7 +370,7 @@ export async function recordPayment(
     reference: z.string().trim().max(100),
     notes: z.string().trim().max(1000),
   }).safeParse({
-    paymentDate: formData.get("paymentDate"),
+    paymentDate: normalizeDateInput(String(formData.get("paymentDate") ?? "")),
     method: formData.get("method"),
     amount: formData.get("amount"),
     reference: formData.get("reference") ?? "",

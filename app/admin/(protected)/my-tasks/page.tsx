@@ -4,6 +4,7 @@ import { CheckCircle2 } from "lucide-react";
 import { requireAdmin } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
 import { markAssignedTaskComplete } from "./actions";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "My tasks" };
 export const dynamic = "force-dynamic";
@@ -87,10 +88,7 @@ export default async function MyTasksPage() {
                   Due date
                 </dt>
                 <dd className="mt-1 text-sm text-primary">
-                  {task.dueDate.toLocaleDateString("en-NP", {
-                    dateStyle: "medium",
-                    timeZone: "UTC",
-                  })}
+                  {formatBsDate(task.dueDate)}
                 </dd>
               </dl>
               {task.status !== "COMPLETED" && (

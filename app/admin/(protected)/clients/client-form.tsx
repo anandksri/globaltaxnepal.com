@@ -304,7 +304,7 @@ export function ClientForm({
                                   className="form-control"
                                   id={`client-documentDate-${slot.id}`}
                                   name="documentDates"
-                                  type="date"
+                                  type="text"
                                 />
                               </div>
                             ) : (
@@ -570,9 +570,9 @@ export function ClientForm({
           <TextField
             error={state.fieldErrors?.registrationDate}
             initialValue={initialValues.registrationDate}
-            label="Registration date"
+            label="Registration date (BS)"
             name="registrationDate"
-            type="date"
+            type="text"
           />
         </div>
       </section>

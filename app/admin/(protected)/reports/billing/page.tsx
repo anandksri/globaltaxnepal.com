@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getBillingReport } from "@/lib/admin/reports";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
 import { EmptyTable, ExportLinks, ReportFilters, ReportPagination } from "../report-components";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Billing reports" };
 export const dynamic = "force-dynamic";
@@ -40,7 +41,7 @@ export default async function BillingReportsPage({
                   <td className="whitespace-nowrap px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={`/admin/billing/${row.id}`}>{row.billNumber}</Link></td>
                   <td className="px-4 py-3">{row.billType === "NORMAL" ? "Normal Bill" : "Details Bill"}</td>
                   <td className="max-w-52 truncate px-4 py-3">{row.clientName}</td>
-                  <td className="whitespace-nowrap px-4 py-3">{row.billDate.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{formatBsDate(row.billDate)}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">{formatCurrency(moneyToCents(row.totalAmount), row.currencyCode)}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">{formatCurrency(moneyToCents(row.paidAmount), row.currencyCode)}</td>
                   <td className="whitespace-nowrap px-4 py-3 text-right">{formatCurrency(moneyToCents(row.outstandingAmount), row.currencyCode)}</td>

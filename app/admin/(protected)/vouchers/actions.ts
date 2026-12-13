@@ -7,9 +7,11 @@ import { z } from "zod";
 import type { BillingActionState } from "@/app/admin/(protected)/billing/actions";
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
+import { isValidBsDate, normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 function validDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  if (isValidBsDate(value)) return true;
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
@@ -59,7 +61,7 @@ function actionError(issues: { path: PropertyKey[]; message: string }[]): Billin
 function readForm(formData: FormData) {
   return {
     customerMode: formData.get("customerMode") === "manual" ? "manual" : "existing",
-    voucherDate: formData.get("voucherDate"),
+    voucherDate: normalizeDateInput(String(formData.get("voucherDate") ?? "")),
     amount: formData.get("amount"),
     method: formData.get("method"),
     reference: formData.get("reference") ?? "",

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PrintButton } from "./print-button";
+import { adDateToBsDate } from "@/lib/admin/bikram-sambat";
 
 export function ReportFilters({
   action,
@@ -36,8 +37,8 @@ export function ReportFilters({
       {showClient && <div><label className="form-label" htmlFor={`${action}-client`}>Client</label><select className="form-control" defaultValue={clientId} id={`${action}-client`} name="client"><option value="">All clients</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.displayName}</option>)}</select></div>}
       {showStatus && <div><label className="form-label" htmlFor={`${action}-status`}>Bill status</label><select className="form-control" defaultValue={status} id={`${action}-status`} name="status"><option value="">All statuses</option><option value="DRAFT">Draft</option><option value="ISSUED">Issued</option><option value="PARTIALLY_PAID">Partially paid</option><option value="PAID">Paid</option><option value="CANCELLED">Cancelled</option></select></div>}
       {showCategory && <div><label className="form-label" htmlFor={`${action}-category`}>Category</label><select className="form-control" defaultValue={category} id={`${action}-category`} name="category"><option value="">All categories</option>{categories.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>}
-      <div><label className="form-label" htmlFor={`${action}-from`}>From</label><input className="form-control" defaultValue={from} id={`${action}-from`} name="from" type="date" /></div>
-      <div><label className="form-label" htmlFor={`${action}-to`}>To</label><input className="form-control" defaultValue={to} id={`${action}-to`} name="to" type="date" /></div>
+      <div><label className="form-label" htmlFor={`${action}-from`}>From (BS)</label><input className="form-control" defaultValue={adDateToBsDate(from)} id={`${action}-from`} name="from" placeholder="YYYY-MM-DD" type="text" /></div>
+      <div><label className="form-label" htmlFor={`${action}-to`}>To (BS)</label><input className="form-control" defaultValue={adDateToBsDate(to)} id={`${action}-to`} name="to" placeholder="YYYY-MM-DD" type="text" /></div>
       <button className="button button-primary self-end" type="submit">Apply filters</button>
       <Link className="button button-secondary self-end" href={action}>Clear</Link>
     </form>

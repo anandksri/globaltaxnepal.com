@@ -184,7 +184,7 @@ export function StudentForm({
             </select>
             <FieldError message={state.fieldErrors?.assignedToId} />
           </div>
-          <TextField id="student-expected-completion" label="Expected completion" name="expectedCompletionDate" type="date" value={initialValues.expectedCompletionDate} error={state.fieldErrors?.expectedCompletionDate} />
+          <TextField id="student-expected-completion" label="Expected completion (BS)" name="expectedCompletionDate" type="text" value={initialValues.expectedCompletionDate} error={state.fieldErrors?.expectedCompletionDate} />
         </div>
       </section>
 
@@ -219,7 +219,7 @@ export function StudentForm({
             </select>
             <FieldError message={state.fieldErrors?.paymentMethod} />
           </div>
-          <TextField id="student-due-date" label="Due date" name="dueDate" type="date" value={initialValues.dueDate} error={state.fieldErrors?.dueDate} />
+          <TextField id="student-due-date" label="Due date (BS)" name="dueDate" type="text" value={initialValues.dueDate} error={state.fieldErrors?.dueDate} />
         </div>
       </section>
 
@@ -247,11 +247,11 @@ export function StudentForm({
         </h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <TextField id="student-reception-by" label="Reception received by" name="receptionReceivedBy" value={initialValues.receptionReceivedBy} error={state.fieldErrors?.receptionReceivedBy} maxLength={100} />
-          <TextField id="student-reception-date" label="Reception date" name="receptionDate" type="date" value={initialValues.receptionDate} error={state.fieldErrors?.receptionDate} />
+          <TextField id="student-reception-date" label="Reception date (BS)" name="receptionDate" type="text" value={initialValues.receptionDate} error={state.fieldErrors?.receptionDate} />
           <TextField id="student-checking-by" label="Checking verified by" name="checkingVerifiedBy" value={initialValues.checkingVerifiedBy} error={state.fieldErrors?.checkingVerifiedBy} maxLength={100} />
-          <TextField id="student-checking-date" label="Checking date" name="checkingDate" type="date" value={initialValues.checkingDate} error={state.fieldErrors?.checkingDate} />
+          <TextField id="student-checking-date" label="Checking date (BS)" name="checkingDate" type="text" value={initialValues.checkingDate} error={state.fieldErrors?.checkingDate} />
           <TextField id="student-accounts-by" label="Accounts checked by" name="accountsCheckedBy" value={initialValues.accountsCheckedBy} error={state.fieldErrors?.accountsCheckedBy} maxLength={100} />
-          <TextField id="student-accounts-date" label="Accounts check date" name="accountsCheckDate" type="date" value={initialValues.accountsCheckDate} error={state.fieldErrors?.accountsCheckDate} />
+          <TextField id="student-accounts-date" label="Accounts check date (BS)" name="accountsCheckDate" type="text" value={initialValues.accountsCheckDate} error={state.fieldErrors?.accountsCheckDate} />
           <div>
             <label className="form-label" htmlFor="student-approval-status">Approval status</label>
             <select className="form-control" defaultValue={initialValues.approvalStatus} id="student-approval-status" name="approvalStatus">
@@ -261,7 +261,7 @@ export function StudentForm({
             </select>
           </div>
           <TextField id="student-approved-by" label="Approved by" name="approvedBy" value={initialValues.approvedBy} error={state.fieldErrors?.approvedBy} maxLength={100} />
-          <TextField id="student-approval-date" label="Approval date" name="approvalDate" type="date" value={initialValues.approvalDate} error={state.fieldErrors?.approvalDate} />
+          <TextField id="student-approval-date" label="Approval date (BS)" name="approvalDate" type="text" value={initialValues.approvalDate} error={state.fieldErrors?.approvalDate} />
           <div className="sm:col-span-2 lg:col-span-3">
             <label className="form-label" htmlFor="student-remarks">Remarks</label>
             <textarea className="form-control min-h-20" defaultValue={initialValues.remarks} id="student-remarks" maxLength={2000} name="remarks" rows={2} />

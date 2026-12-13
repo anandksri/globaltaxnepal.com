@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { FileText, Plus } from "lucide-react";
 import { documentCategoryLabel, listDocuments } from "@/lib/admin/documents";
+import { adDateToBsDate, formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Documents" };
 export const dynamic = "force-dynamic";
@@ -65,11 +66,11 @@ export default async function DocumentsPage({
         </div>
         <div>
           <label className="form-label" htmlFor="document-filter-from">Uploaded from</label>
-          <input className="form-control" defaultValue={result.from} id="document-filter-from" name="from" type="date" />
+          <input className="form-control" defaultValue={adDateToBsDate(result.from)} id="document-filter-from" name="from" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div>
           <label className="form-label" htmlFor="document-filter-to">Uploaded to</label>
-          <input className="form-control" defaultValue={result.to} id="document-filter-to" name="to" type="date" />
+          <input className="form-control" defaultValue={adDateToBsDate(result.to)} id="document-filter-to" name="to" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <button className="button button-primary self-end" type="submit">Apply filters</button>
         <Link className="button button-secondary self-end" href="/admin/documents">Clear</Link>
@@ -104,7 +105,7 @@ export default async function DocumentsPage({
                     </td>
                     <td className="whitespace-nowrap px-4 py-3">{documentCategoryLabel(document.category)}</td>
                     <td className="max-w-48 truncate px-4 py-3">{document.client?.displayName ?? "—"}</td>
-                    <td className="whitespace-nowrap px-4 py-3">{document.createdAt.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                    <td className="whitespace-nowrap px-4 py-3">{formatBsDate(document.createdAt)}</td>
                     <td className="whitespace-nowrap px-4 py-3">{document.mimeType.split("/").pop()?.toUpperCase()} · {formatBytes(document.fileSize)}</td>
                     <td className="whitespace-nowrap px-4 py-3"><Link className="font-medium text-secondary hover:text-primary" href={`/admin/documents/${document.id}`}>View</Link></td>
                   </tr>
@@ -133,7 +134,7 @@ export default async function DocumentsPage({
             {result.recentUploads.map((document) => (
               <li className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm" key={document.id}>
                 <Link className="font-medium text-secondary hover:text-primary" href={`/admin/documents/${document.id}`}>{document.title}</Link>
-                <span className="text-text-secondary">{document.createdAt.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })} · {document.client?.displayName ?? "Company"}</span>
+                <span className="text-text-secondary">{formatBsDate(document.createdAt)} · {document.client?.displayName ?? "Company"}</span>
               </li>
             ))}
           </ul>

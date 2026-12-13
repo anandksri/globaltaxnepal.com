@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
 import { dueDateState, getTaxRecord } from "@/lib/admin/tax";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Client tax record" };
 export const dynamic = "force-dynamic";
@@ -33,9 +34,9 @@ export default async function TaxRecordDetailsPage({ params }: { params: Promise
           <Detail label="PAN number" value={record.panNumber ?? "—"} />
           <Detail label="VAT status" value={record.vatRegistered ? "Registered" : "Not registered"} />
           {record.vatRegistered && <Detail label="VAT number" value={record.vatNumber ?? "Not recorded"} />}
-          <Detail label="Due date" value={record.dueDate?.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" }) ?? "Not set"} />
+          <Detail label="Due date" value={record.dueDate ? formatBsDate(record.dueDate) : "Not set"} />
           <Detail label="Deadline status" value={record.dueDate ? statusLabel(dateState) : "No due date"} />
-          <Detail label="Filing date" value={record.filingDate?.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" }) ?? "Not recorded"} />
+          <Detail label="Filing date" value={record.filingDate ? formatBsDate(record.filingDate) : "Not recorded"} />
           <div className="sm:col-span-2"><Detail label="Notes" value={record.notes || "—"} /></div>
         </dl>
         <div className="border-t border-border pt-4">

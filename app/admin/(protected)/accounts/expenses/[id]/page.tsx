@@ -7,6 +7,7 @@ import { deleteExpense } from "../../actions";
 import { getExpenseRecord } from "@/lib/admin/accounts";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
 import { prisma } from "@/lib/prisma";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Expense details" };
 export const dynamic = "force-dynamic";
@@ -36,14 +37,14 @@ export default async function ExpenseDetailsPage({ params }: { params: Promise<{
           <p className="text-xl font-semibold text-primary">{formatCurrency(moneyToCents(record.amount.toFixed(2)), currencyCode)}</p>
         </div>
         <dl className="grid gap-x-6 gap-y-4 py-5 sm:grid-cols-2">
-          <Detail label="Expense date" value={record.expenseDate.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })} />
+          <Detail label="Expense date" value={formatBsDate(record.expenseDate)} />
           <Detail label="Category" value={record.category.name} />
           <Detail label="Paid to / vendor" value={record.paidTo} />
           <Detail label="Payment method" value={record.method.replaceAll("_", " ")} />
           <Detail label="Reference number" value={record.reference ?? "—"} />
           <Detail label="Description" value={record.description} />
           <Detail label="Created by" value={record.createdBy.name ?? record.createdBy.email} />
-          <Detail label="Last updated" value={record.updatedAt.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })} />
+          <Detail label="Last updated" value={formatBsDate(record.updatedAt)} />
         </dl>
         {record.sourcePaymentVoucher && (
           <div className="border-t border-border pt-4">

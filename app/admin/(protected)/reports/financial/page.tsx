@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { getFinancialReport } from "@/lib/admin/reports";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
 import { EmptyTable, ExportLinks, ReportFilters, ReportPagination } from "../report-components";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Income and expense reports" };
 export const dynamic = "force-dynamic";
@@ -48,7 +49,7 @@ export default async function FinancialReportsPage({
               <thead className="bg-background text-xs uppercase tracking-wide text-text-secondary"><tr><th className="px-4 py-3">Date</th><th className="px-4 py-3">Reference</th><th className="px-4 py-3">Type</th><th className="px-4 py-3">Party</th><th className="px-4 py-3">Category</th><th className="px-4 py-3 text-right">Amount</th></tr></thead>
               <tbody className="divide-y divide-border">
                 {data.transactions.map((row) => <tr key={row.id}>
-                  <td className="whitespace-nowrap px-4 py-3">{row.date.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                  <td className="whitespace-nowrap px-4 py-3">{formatBsDate(row.date)}</td>
                   <td className="whitespace-nowrap px-4 py-3 font-medium text-primary">{row.reference}</td>
                   <td className={row.type === "Income" ? "px-4 py-3 text-success" : "px-4 py-3 text-warning"}>{row.type}</td>
                   <td className="max-w-48 truncate px-4 py-3">{row.party}</td>

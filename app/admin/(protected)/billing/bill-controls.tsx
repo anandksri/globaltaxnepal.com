@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { useState } from "react";
 import { CreditCard, Printer, XCircle } from "lucide-react";
 import type { BillingActionState } from "./actions";
+import { adDateToBsDate, todayBsDate } from "@/lib/admin/bikram-sambat";
 
 type BoundBillAction = (
   previousState: BillingActionState,
@@ -28,8 +29,8 @@ export function PaymentForm({
       <form action={formAction} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {state.error && <p className="sm:col-span-2 lg:col-span-3" role="alert">{state.error}</p>}
         <div>
-          <label className="form-label" htmlFor="paymentDate">Payment date</label>
-          <input className="form-control" defaultValue={today} id="paymentDate" name="paymentDate" required type="date" />
+          <label className="form-label" htmlFor="paymentDate">Payment date (BS)</label>
+          <input className="form-control" defaultValue={adDateToBsDate(today) || todayBsDate()} id="paymentDate" name="paymentDate" placeholder="YYYY-MM-DD" required type="text" />
         </div>
         <div>
           <label className="form-label" htmlFor="paymentMethod">Payment method</label>

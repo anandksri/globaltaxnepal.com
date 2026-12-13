@@ -9,6 +9,7 @@ import type { BillingActionState } from "@/app/admin/(protected)/billing/actions
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptSensitiveText } from "@/lib/admin/sensitive-data";
+import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
   const errors: Record<string, string> = {};
@@ -293,7 +294,7 @@ export async function markDetailsBillPaid(
   const admin = await requirePermission("BILLING", "EDIT");
   const id = z.string().min(1).max(191).safeParse(billId);
   const payment = paymentSchema.safeParse({
-    paymentDate: formData.get("paymentDate"),
+    paymentDate: normalizeDateInput(String(formData.get("paymentDate") ?? "")),
     method: formData.get("method"),
     reference: formData.get("reference") ?? "",
   });

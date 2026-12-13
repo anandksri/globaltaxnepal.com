@@ -5,6 +5,7 @@ import { z } from "zod";
 import { isRegisterKind, registerDefinitions, validateRegisterData } from "@/lib/admin/office-registers";
 import { prisma } from "@/lib/prisma";
 import { requireRegisterAccess } from "../access";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const dynamic = "force-dynamic";
 
@@ -66,8 +67,8 @@ export default async function RegisterListPage({ params, searchParams }: {
     </div>
     {kind === "client-follow-up" && <>
       <form className="admin-filter-grid border border-border bg-surface p-4" method="get">
-        <div><label className="form-label" htmlFor="register-from">Registers created from</label><input className="form-control" defaultValue={from} id="register-from" name="from" type="date" /></div>
-        <div><label className="form-label" htmlFor="register-to">Registers created to</label><input className="form-control" defaultValue={to} id="register-to" name="to" type="date" /></div>
+        <div><label className="form-label" htmlFor="register-from">Registers created from (BS)</label><input className="form-control" defaultValue={from} id="register-from" name="from" placeholder="YYYY-MM-DD" type="text" /></div>
+        <div><label className="form-label" htmlFor="register-to">Registers created to (BS)</label><input className="form-control" defaultValue={to} id="register-to" name="to" placeholder="YYYY-MM-DD" type="text" /></div>
         <button className="button button-primary" type="submit">Show period</button>
         <Link className="button button-secondary" href={`/admin/students/registers/${kind}`}>Clear</Link>
       </form>
@@ -96,7 +97,7 @@ export default async function RegisterListPage({ params, searchParams }: {
       {records.length === 0 ? <p className="px-5 py-8 text-sm text-text-secondary">No registers have been added.</p> :
         <ul className="divide-y divide-border">{records.map((record) => <li className="flex flex-wrap justify-between gap-3 px-5 py-4" key={record.id}>
           <div><Link className="font-medium text-secondary hover:text-primary" href={`/admin/students/registers/${kind}/${record.id}`}>{record.title}</Link><p className="mt-1 text-sm text-text-secondary">{record.client?.displayName ?? "No client selected"}</p></div>
-          <span className="text-sm text-text-secondary">{record.createdAt.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</span>
+          <span className="text-sm text-text-secondary">{formatBsDate(record.createdAt)}</span>
         </li>)}</ul>}
     </section>
   </div>;

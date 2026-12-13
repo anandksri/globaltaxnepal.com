@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isValidBsDate, normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const quantityPattern = /^\d{1,9}(?:\.\d{1,3})?$/;
@@ -7,6 +8,7 @@ const ratePattern = /^\d{1,3}(?:\.\d{1,2})?$/;
 
 function isValidDate(value: string) {
   if (!datePattern.test(value)) return false;
+  if (isValidBsDate(value)) return true;
   const parsed = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
@@ -106,8 +108,8 @@ export function parseBillFormData(formData: FormData) {
     manualAddress: formData.get("manualAddress") ?? "",
     manualPan: formData.get("manualPan") ?? "",
     customBillNumber: formData.get("customBillNumber") ?? "",
-    billDate: formData.get("billDate"),
-    dueDate: formData.get("dueDate") ?? "",
+    billDate: normalizeDateInput(String(formData.get("billDate") ?? "")),
+    dueDate: normalizeDateInput(String(formData.get("dueDate") ?? "")),
     discount: formData.get("discount") ?? "0",
     vatApplied: formData.get("vatApplied") === "on",
     vatRate: formData.get("vatRate") ?? "0",

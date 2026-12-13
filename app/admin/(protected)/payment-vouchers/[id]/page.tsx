@@ -6,6 +6,7 @@ import { z } from "zod";
 import { PrintVoucherButton } from "../../vouchers/voucher-controls";
 import { VoucherDocument } from "../../vouchers/voucher-document";
 import { getPaymentVoucher } from "@/lib/admin/vouchers";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 import { prisma } from "@/lib/prisma";
 
 export const metadata: Metadata = { title: "Payment voucher" };
@@ -47,7 +48,7 @@ export default async function PaymentVoucherPage({
         title="Payment Voucher"
         voucherNumber={voucher.voucherNumber}
       />
-      <p className="text-sm text-text-secondary print:hidden">Recorded by {voucher.createdBy.name || voucher.createdBy.email} · {voucher.createdAt.toLocaleDateString("en-NP", { dateStyle: "medium" })}</p>
+      <p className="text-sm text-text-secondary print:hidden">Recorded by {voucher.createdBy.name || voucher.createdBy.email} · {formatBsDate(voucher.createdAt)}</p>
     </div>
   );
 }

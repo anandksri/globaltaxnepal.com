@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTaxReport } from "@/lib/admin/reports";
 import { EmptyTable, ExportLinks, ReportFilters, SummaryGrid } from "../report-components";
+import { formatBsDate } from "@/lib/admin/bikram-sambat";
 
 export const metadata: Metadata = { title: "Tax and compliance reports" };
 export const dynamic = "force-dynamic";
@@ -53,7 +54,7 @@ function DeadlineTable({
                 <td className="whitespace-nowrap px-4 py-3">{task.kind}</td>
                 <td className="px-4 py-3">{task.client?.displayName ?? "Company"}</td>
                 <td className="px-4 py-3">{task.category}</td>
-                <td className="whitespace-nowrap px-4 py-3">{task.dueDate.toLocaleDateString("en-NP", { dateStyle: "medium", timeZone: "UTC" })}</td>
+                <td className="whitespace-nowrap px-4 py-3">{formatBsDate(task.dueDate)}</td>
                 <td className={`px-4 py-3 ${overdue ? "text-error" : task.status === "COMPLETED" ? "text-success" : "text-secondary"}`}>{overdue ? "Overdue" : task.status.replaceAll("_", " ")}</td>
               </tr>)}
             </tbody>

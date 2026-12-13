@@ -10,10 +10,12 @@ import {
 import { getTaxDashboard } from "@/lib/admin/tax";
 import { accountSystemCategoryIds } from "@/lib/admin/accounts";
 import { prisma } from "@/lib/prisma";
+import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 const pageSize = 20;
 
 function isValidDate(value: string) {
+  value = normalizeDateInput(value);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
   const date = new Date(`${value}T00:00:00.000Z`);
   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
@@ -31,8 +33,8 @@ function pageNumber(value: string) {
 export function normalizeReportFilters(params: Record<string, string | string[] | undefined>) {
   let from = queryString(params, "from");
   let to = queryString(params, "to");
-  from = isValidDate(from) ? from : "";
-  to = isValidDate(to) ? to : "";
+  from = isValidDate(from) ? normalizeDateInput(from) : "";
+  to = isValidDate(to) ? normalizeDateInput(to) : "";
   if (from && to && from > to) [from, to] = [to, from];
   return {
     from,
