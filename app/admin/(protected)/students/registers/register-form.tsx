@@ -76,12 +76,12 @@ export function RegisterForm({
         <h2 className="border-b border-border pb-3 font-semibold text-primary">{definition.title}</h2>
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="form-label" htmlFor="register-title">Register title *</label>
-            <input className="form-control" id="register-title" maxLength={200} name="title" onChange={(event) => setTitle(event.target.value)} required value={title} />
+            <label className="form-label" htmlFor="register-title">Register title <span className="font-normal text-text-secondary">(optional)</span></label>
+            <input className="form-control" id="register-title" maxLength={200} name="title" onChange={(event) => setTitle(event.target.value)} placeholder={definition.title} value={title} />
           </div>
           <div>
-            <label className="form-label" htmlFor="register-client">Client{definition.clientRequired ? " *" : " (optional)"}</label>
-            <select className="form-control" id="register-client" name="clientId" onChange={(event) => changeClient(event.target.value)} required={definition.clientRequired} value={clientId}>
+            <label className="form-label" htmlFor="register-client">Client (optional)</label>
+            <select className="form-control" id="register-client" name="clientId" onChange={(event) => changeClient(event.target.value)} value={clientId}>
               <option value="">Select a client</option>
               {options.clients.map((client) => <option key={client.id} value={client.id}>{client.label}</option>)}
             </select>
@@ -135,16 +135,16 @@ export function RegisterForm({
                       : field.type === "select" ? (field.options ?? []).map((option) => ({ id: option, label: option }))
                       : null;
                     return <div key={field.key}>
-                      <label className="form-label" htmlFor={id}>{field.label}{field.required && " *"}</label>
+                      <label className="form-label" htmlFor={id}>{field.label}</label>
                       {choices ? (
-                        <select className="form-control" id={id} onChange={(event) => update(event.target.value)} required={field.required} value={value}>
+                        <select className="form-control" id={id} onChange={(event) => update(event.target.value)} value={value}>
                           <option value="">Select</option>
                           {choices.map((choice) => <option key={choice.id} value={choice.id}>{choice.label}</option>)}
                         </select>
                       ) : field.type === "textarea" ? (
                         <textarea className="form-control min-h-20" id={id} maxLength={5000} onChange={(event) => update(event.target.value)} value={value} />
                       ) : (
-                        <input className="form-control" id={id} maxLength={field.type === "text" || !field.type ? 200 : undefined} min={field.type === "number" || field.type === "integer" ? "0" : undefined} onChange={(event) => update(event.target.value)} required={field.required} step={field.type === "number" ? "0.01" : field.type === "integer" ? "1" : undefined} type={field.type === "integer" ? "number" : field.type ?? "text"} value={value} />
+                        <input className="form-control" id={id} maxLength={field.type === "text" || !field.type ? 200 : undefined} min={field.type === "number" || field.type === "integer" ? "0" : undefined} onChange={(event) => update(event.target.value)} step={field.type === "number" ? "0.01" : field.type === "integer" ? "1" : undefined} type={field.type === "integer" ? "number" : field.type ?? "text"} value={value} />
                       )}
                     </div>;
                   })}

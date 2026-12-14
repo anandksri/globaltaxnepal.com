@@ -41,8 +41,8 @@ function paginationHref(page: number, filters: ReturnType<typeof normalizeBillFi
   if (filters.query) params.set("q", filters.query);
   if (filters.clientId) params.set("client", filters.clientId);
   if (filters.status) params.set("status", filters.status);
-  if (filters.from) params.set("from", filters.from);
-  if (filters.to) params.set("to", filters.to);
+  if (filters.from) params.set("from", adDateToBsDate(filters.from));
+  if (filters.to) params.set("to", adDateToBsDate(filters.to));
   params.set("page", String(page));
   return `/admin/billing?${params.toString()}`;
 }

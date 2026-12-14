@@ -112,13 +112,12 @@ export function VoucherForm({
           </h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="voucherDate">Date (BS) <span className="text-error">*</span></label>
+              <label className="form-label" htmlFor="voucherDate">Date (BS)</label>
               <input
                 className="form-control"
                 defaultValue={adDateToBsDate(initial?.voucherDate) || todayBsDate()}
                 id="voucherDate"
                 name="voucherDate"
-                required
                 type="text"
                 placeholder="YYYY-MM-DD"
               />
@@ -137,7 +136,6 @@ export function VoucherForm({
                   maxLength={40}
                   name="customVoucherNumber"
                   onChange={(event) => setCustomVoucherNumber(event.target.value)}
-                  required
                   value={customVoucherNumber}
                 />
               ) : (
@@ -256,14 +254,13 @@ export function VoucherForm({
           <p className="form-hint mt-2">To record a payment against a bill, use Record payment on the bill page.</p>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="voucherAmount">Amount received <span className="text-error">*</span></label>
+              <label className="form-label" htmlFor="voucherAmount">Amount received</label>
               <input
                 className="form-control"
                 id="voucherAmount"
-                min="0.01"
+                min="0"
                 name="amount"
                 onChange={(event) => setAmountReceived(event.target.value)}
-                required
                 step="0.01"
                 type="number"
                 value={amountReceived}
@@ -355,13 +352,12 @@ export function VoucherForm({
           </h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="voucherDate">Date (BS) <span className="text-error">*</span></label>
+              <label className="form-label" htmlFor="voucherDate">Date (BS)</label>
               <input
                 className="form-control"
                 id="voucherDate"
                 name="voucherDate"
                 onChange={(event) => setVoucherDate(event.target.value)}
-                required
                 type="text"
                 placeholder="YYYY-MM-DD"
                 value={voucherDate}
@@ -379,7 +375,6 @@ export function VoucherForm({
                   maxLength={40}
                   name="customVoucherNumber"
                   onChange={(event) => setCustomVoucherNumber(event.target.value)}
-                  required
                   value={customVoucherNumber}
                 />
               ) : (
@@ -456,14 +451,13 @@ export function VoucherForm({
           </h2>
           <div className="mt-5 grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="form-label" htmlFor="voucherAmount">Amount paid <span className="text-error">*</span></label>
+              <label className="form-label" htmlFor="voucherAmount">Amount paid</label>
               <input
                 className="form-control"
                 id="voucherAmount"
-                min="0.01"
+                min="0"
                 name="amount"
                 onChange={(event) => setPaymentAmount(event.target.value)}
-                required
                 step="0.01"
                 type="number"
                 value={paymentAmount}
@@ -569,7 +563,6 @@ function PaymentMethodSelect({
       id="voucherMethod"
       name="method"
       onChange={onChange}
-      required
     >
       <option value="CASH">Cash</option>
       <option value="BANK_TRANSFER">Bank transfer</option>

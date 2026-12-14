@@ -1,5 +1,6 @@
 "use server";
 
+import { todayAdDate } from "@/lib/admin/bikram-sambat";
 import { ComplianceStatus } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import nodemailer from "nodemailer";
@@ -61,7 +62,7 @@ export async function markAssignedTaskComplete(taskId: string) {
       where: { id: task.id },
       data: {
         status: ComplianceStatus.COMPLETED,
-        completedAt: new Date(new Date().toISOString().slice(0, 10)),
+        completedAt: new Date(`${todayAdDate()}T00:00:00.000Z`),
       },
     });
     await transaction.activityLog.create({

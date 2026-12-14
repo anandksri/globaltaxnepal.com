@@ -96,7 +96,7 @@ export function DetailsBillForm({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="form-label" htmlFor="billDate">
-              Date (BS) <span className="text-error">*</span>
+              Date (BS)
             </label>
             <input
               className="form-control"
@@ -104,7 +104,6 @@ export function DetailsBillForm({
               id="billDate"
               name="billDate"
               onChange={(event) => setBillDate(event.target.value)}
-              required
               type="text"
               placeholder="YYYY-MM-DD"
             />
@@ -121,7 +120,6 @@ export function DetailsBillForm({
                 maxLength={40}
                 name="customBillNumber"
                 onChange={(event) => setCustomBillNumber(event.target.value)}
-                required
                 value={customBillNumber}
               />
             ) : (

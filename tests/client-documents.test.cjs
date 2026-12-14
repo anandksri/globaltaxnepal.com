@@ -6,6 +6,8 @@ const test = require("node:test");
 const ts = require("typescript");
 const vm = require("node:vm");
 
+let bikramSambat;
+
 function loadModule(relativePath) {
   const filename = path.join(__dirname, "..", relativePath);
   const source = ts.transpileModule(fs.readFileSync(filename, "utf8"), {
@@ -14,6 +16,9 @@ function loadModule(relativePath) {
   const loaded = new Module(filename, module);
   loaded.filename = filename;
   loaded.paths = Module._nodeModulePaths(path.dirname(filename));
+  loaded.require = (id) => id === "@/lib/admin/bikram-sambat"
+    ? (bikramSambat ??= loadModule("lib/admin/bikram-sambat.ts"))
+    : Module.prototype.require.call(loaded, id);
   loaded._compile(source, filename);
   return loaded.exports;
 }
@@ -30,6 +35,7 @@ function loadCreateClient() {
     "next/cache": { revalidatePath() {} },
     "next/navigation": { redirect: (url) => { throw new Error(`REDIRECT ${url}`); } },
     "@/lib/admin/auth": { requirePermission: async (module, action) => { calls.push(["permission", module, action]); return { id: "admin" }; } },
+    "@/lib/admin/bikram-sambat": loadModule("lib/admin/bikram-sambat.ts"),
     "@/lib/admin/clients": loadModule("lib/admin/clients.ts"),
     "@/lib/admin/document-storage": {
       maxDocumentSize: 10 * 1024 * 1024,
@@ -100,13 +106,14 @@ test("saves selected documents with their corresponding metadata", async () => {
   const { createClient, calls } = loadCreateClient();
   const form = clientForm();
   const png = Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]);
-  appendDocument(form, new File([png], "one.png", { type: "image/png" }), "First", "PAN_CERTIFICATE", "2026-11-30");
+  appendDocument(form, new File([png], "one.png", { type: "image/png" }), "First", "PAN_CERTIFICATE", "2083-08-15");
   appendDocument(form, new File([png], "two.png", { type: "image/png" }), "", "OTHER");
   await assert.rejects(createClient({}, form), /REDIRECT/);
   const documents = calls.filter(([kind]) => kind === "document").map(([, data]) => data);
   assert.equal(documents.length, 2);
   assert.equal(documents[0].title, "First");
   assert.equal(documents[0].category, "PAN_CERTIFICATE");
+  // The attachment date is typed in BS and stored as the matching AD date.
   assert.equal(documents[0].documentDate.toISOString().slice(0, 10), "2026-11-30");
   assert.equal(documents[1].title, "two");
   assert.equal(documents[1].category, "OTHER");

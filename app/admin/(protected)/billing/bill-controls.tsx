@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { useState } from "react";
 import { CreditCard, Printer, XCircle } from "lucide-react";
 import type { BillingActionState } from "./actions";
-import { adDateToBsDate, todayBsDate } from "@/lib/admin/bikram-sambat";
+import { todayBsDate } from "@/lib/admin/bikram-sambat";
 
 type BoundBillAction = (
   previousState: BillingActionState,
@@ -65,8 +65,8 @@ export function PaymentForm({
       <form action={formAction} className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {state.error && <p className="sm:col-span-2 lg:col-span-3" role="alert">{state.error}</p>}
         <div>
-          <label className="form-label" htmlFor="paymentDate">Payment date (BS)</label>
-          <input className="form-control" defaultValue={adDateToBsDate(today) || todayBsDate()} id="paymentDate" name="paymentDate" placeholder="YYYY-MM-DD" required type="text" />
+          <label className="form-label" htmlFor="paymentDate">Payment date (BS) <span className="font-normal text-text-secondary">(optional)</span></label>
+          <input className="form-control" defaultValue={today || todayBsDate()} id="paymentDate" name="paymentDate" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div>
           <label className="form-label" htmlFor="paymentMethod">Payment method</label>
@@ -79,8 +79,8 @@ export function PaymentForm({
           </select>
         </div>
         <div>
-          <label className="form-label" htmlFor="paymentAmount">Amount received</label>
-          <input className="form-control" id="paymentAmount" min="0.01" name="amount" required step="0.01" type="number" />
+          <label className="form-label" htmlFor="paymentAmount">Amount received <span className="font-normal text-text-secondary">(blank = full balance)</span></label>
+          <input className="form-control" id="paymentAmount" min="0.01" name="amount" step="0.01" type="number" />
         </div>
         <div>
           <label className="form-label" htmlFor="paymentReference">Reference <span className="font-normal text-text-secondary">(optional)</span></label>
@@ -132,8 +132,8 @@ export function CancelBillForm({
         }}
       >
         <div className="min-w-60 flex-1">
-          <label className="form-label" htmlFor="cancellationReason">Reason for cancellation</label>
-          <input className="form-control" id="cancellationReason" maxLength={500} minLength={5} name="reason" onChange={(event) => setReason(event.target.value)} required value={reason} />
+          <label className="form-label" htmlFor="cancellationReason">Reason for cancellation <span className="font-normal text-text-secondary">(optional)</span></label>
+          <input className="form-control" id="cancellationReason" maxLength={500} name="reason" onChange={(event) => setReason(event.target.value)} value={reason} />
         </div>
         <button className="button border border-error bg-surface text-error hover:bg-error/5" disabled={isPending} type="submit">
           {isPending ? "Cancelling…" : "Cancel bill"}

@@ -8,8 +8,11 @@ import { prisma } from "@/lib/prisma";
 export const runtime = "nodejs";
 
 const uploadSchema = z.object({
-  title: z.string().trim().min(1).max(200),
-  category: z.nativeEnum(DocumentCategory),
+  title: z.string().trim().max(200),
+  category: z.preprocess(
+    (value) => (value == null || (typeof value === "string" && value.trim() === "") ? "OTHER" : value),
+    z.nativeEnum(DocumentCategory),
+  ),
   clientId: z.string().trim().max(191),
   description: z.string().trim().max(1000),
 });
@@ -40,7 +43,7 @@ export async function POST(request: NextRequest) {
     description: formData.get("description") ?? "",
   });
   if (!parsed.success) {
-    return NextResponse.json({ error: "Enter a title and valid document category." }, { status: 400 });
+    return NextResponse.json({ error: "The document title or category is invalid." }, { status: 400 });
   }
   const file = formData.get("file");
   if (!(file instanceof File) || file.size === 0) {
@@ -54,6 +57,7 @@ export async function POST(request: NextRequest) {
   if (!originalName || originalName.length > 255) {
     return NextResponse.json({ error: "The file name is invalid or too long." }, { status: 400 });
   }
+  const documentTitle = parsed.data.title || originalName.replace(/\.[^.]+$/, "").trim().slice(0, 200) || originalName.slice(0, 200);
   const bytes = Buffer.from(await file.arrayBuffer());
   const validatedFile = validateDocumentBytes(originalName, file.type, bytes);
   if (!validatedFile) {
@@ -74,7 +78,7 @@ export async function POST(request: NextRequest) {
     const document = await prisma.$transaction(async (transaction) => {
       const created = await transaction.document.create({
         data: {
-          title: parsed.data.title,
+          title: documentTitle,
           category: parsed.data.category,
           clientId: parsed.data.clientId || null,
           description: parsed.data.description || null,
@@ -93,7 +97,7 @@ export async function POST(request: NextRequest) {
           action: "DOCUMENT_UPLOADED",
           targetType: "Document",
           targetId: created.id,
-          metadata: { title: parsed.data.title, category: parsed.data.category, fileSize: bytes.byteLength },
+          metadata: { title: documentTitle, category: parsed.data.category, fileSize: bytes.byteLength },
         },
       });
       return created;

@@ -24,6 +24,7 @@ billingModule.require = (id) => id === "@/lib/admin/bikram-sambat"
   ? {
       isValidBsDate: () => false,
       normalizeDateInput: (value) => value,
+      dateOrToday: (value) => value || "2026-12-14",
     }
   : Module.prototype.require.call(billingModule, id);
 billingModule._compile(billingSource.code, billingSource.filename);
@@ -39,6 +40,7 @@ function loadActions(file, transaction) {
     "@/lib/admin/bikram-sambat": {
       normalizeDateInput: (value) => value,
       isValidBsDate: () => false,
+      dateOrToday: (value) => value || "2026-12-14",
     },
     "@/lib/admin/auth": { requirePermission: async () => ({ id: "admin" }) },
     "@/lib/admin/sensitive-data": { encryptSensitiveText: () => null },
@@ -316,4 +318,108 @@ test("normal and details bill tables expose delete actions", () => {
   assert.match(normalActions, /BILL_DELETED/);
   assert.match(detailsActions, /export async function deleteDetailsBill/);
   assert.match(detailsActions, /DETAILS_BILL_DELETED/);
+});
+
+test("a bill saves with only a customer: blank date, quantity, rate and rows fall back to defaults", () => {
+  const data = new FormData();
+  data.set("customerMode", "manual");
+  data.set("manualName", "Only Name");
+  for (const key of ["billDate", "itemDescription", "itemQuantity", "itemUnit", "itemRate"]) data.set(key, "");
+  const result = billingModule.exports.parseBillFormData(data);
+  assert.equal(result.success, true);
+  assert.equal(result.data.billDate, "2026-12-14");
+  assert.deepEqual({ ...result.data.items[0] }, { description: "", quantity: "1", unit: "unit", rate: "0" });
+
+  const noRows = new FormData();
+  noRows.set("customerMode", "manual");
+  noRows.set("manualName", "Only Name");
+  const withoutRows = billingModule.exports.parseBillFormData(noRows);
+  assert.equal(withoutRows.success, true);
+  assert.equal(withoutRows.data.items.length, 1);
+  assert.equal(withoutRows.data.discount, "0");
+});
+
+test("a bill still needs a customer", () => {
+  const data = billForm("manual");
+  data.set("manualName", "");
+  const result = billingModule.exports.parseBillFormData(data);
+  assert.equal(result.success, false);
+  assert.equal(result.error.issues[0].message, "Enter a customer name.");
+});
+
+test("a receipt voucher saves with a blank amount and date (amount 0, date today)", async () => {
+  const { tx, calls } = mockTransaction();
+  const actions = loadActions("app/admin/(protected)/vouchers/actions.ts", tx);
+  const data = receiptForm("manual");
+  data.set("amount", "");
+  data.set("voucherDate", "");
+  await assert.rejects(actions.createReceiptVoucher({}, data), /NEXT_REDIRECT/);
+  const receipt = calls.find(([kind]) => kind === "receipt")[1];
+  assert.equal(receipt.amount.toString(), "0");
+  assert.equal(receipt.voucherDate.toISOString().slice(0, 10), "2026-12-14");
+});
+
+test("income saves with no category, amount or description, filed under Uncategorized", async () => {
+  const { tx, calls } = mockTransaction();
+  tx.accountCategory = {
+    upsert: async (args) => { calls.push(["category", args]); return { id: "category-1" }; },
+  };
+  tx.accountNumberSequence = { upsert: async () => ({ currentValue: 1 }) };
+  tx.incomeRecord = { create: async ({ data }) => { calls.push(["income", data]); return { id: "income-1", referenceNumber: "INC-1" }; } };
+  const actions = loadActions("app/admin/(protected)/accounts/actions.ts", tx);
+  const data = new FormData();
+  for (const key of ["date", "categoryId", "amount", "description", "reference", "clientId"]) data.set(key, "");
+  await assert.rejects(actions.createIncome({}, data), /NEXT_REDIRECT/);
+  const category = calls.find(([kind]) => kind === "category")[1];
+  assert.equal(category.where.type_name.name, "Uncategorized");
+  const income = calls.find(([kind]) => kind === "income")[1];
+  assert.equal(income.categoryId, "category-1");
+  assert.equal(income.amount.toString(), "0");
+  assert.equal(income.method, "CASH");
+  assert.equal(income.incomeDate.toISOString().slice(0, 10), "2026-12-14");
+});
+
+test("editing a compliance task keeps its existing BS dates", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const source = compile("app/admin/(protected)/tax/tax-forms.tsx");
+  const loaded = new Module(source.filename, module);
+  loaded.filename = source.filename;
+  loaded.paths = Module._nodeModulePaths(path.dirname(source.filename));
+  loaded.require = (id) => id === "@/lib/admin/bikram-sambat"
+    ? { adDateToBsDate: () => "", todayBsDate: () => "2083-08-28" }
+    : Module.prototype.require.call(loaded, id);
+  loaded._compile(source.code, source.filename);
+  const html = renderToStaticMarkup(React.createElement(loaded.exports.ComplianceTaskForm, {
+    action: async () => ({}),
+    clients: [],
+    staff: [],
+    initial: {
+      title: "t", clientId: "", category: "", description: "", dueDate: "2083-08-29",
+      assignedToId: "", status: "COMPLETED", completedAt: "2083-09-01", notes: "", documentIds: [],
+    },
+  }));
+  assert.match(html, /value="2083-08-29"/);
+  assert.match(html, /value="2083-09-01"/);
+  const record = React.createElement(loaded.exports.TaxRecordForm, {
+    action: async () => ({}),
+    clients: [],
+    documents: [],
+    initial: { clientId: "", taxPeriod: "", taxType: "", filingStatus: "NOT_FILED", filingDate: "2083-05-02", dueDate: "2083-05-30", notes: "", documentIds: [] },
+  });
+  const recordHtml = renderToStaticMarkup(record);
+  assert.match(recordHtml, /value="2083-05-02"/);
+  assert.match(recordHtml, /value="2083-05-30"/);
+});
+
+test("only identifying fields are marked required on the management forms", () => {
+  const read = (file) => fs.readFileSync(path.join(__dirname, "..", file), "utf8");
+  const count = (file) => (read(file).match(/\brequired\b/g) ?? []).length;
+  // bill: customer select + manual name; voucher: the same per kind; tax: client, title, manual client name.
+  assert.equal(count("app/admin/(protected)/billing/bill-form.tsx"), 2);
+  assert.equal(count("app/admin/(protected)/details-bills/details-bill-form.tsx"), 2);
+  assert.equal(count("app/admin/(protected)/vouchers/voucher-form.tsx"), 4);
+  assert.equal(count("app/admin/(protected)/tax/tax-forms.tsx"), 3);
+  assert.equal(count("app/admin/(protected)/accounts/account-form.tsx"), 0);
+  assert.equal(count("app/admin/(protected)/students/registers/register-form.tsx"), 0);
 });

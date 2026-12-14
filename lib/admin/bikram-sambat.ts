@@ -47,6 +47,17 @@ export function formatBsDateTime(value: Date | null | undefined) {
   return `${date} ${time}`;
 }
 
+const nepalOffsetMs = (5 * 60 + 45) * 60 * 1000;
+
+// Nepal is UTC+05:45, so the UTC date is a day behind for the first hours of each local day.
+export function todayAdDate() {
+  return new Date(Date.now() + nepalOffsetMs).toISOString().slice(0, 10);
+}
+
 export function todayBsDate() {
-  return adDateToBsDate(new Date());
+  return adDateToBsDate(todayAdDate());
+}
+
+export function dateOrToday(value: string) {
+  return normalizeDateInput(value.trim()) || todayAdDate();
 }

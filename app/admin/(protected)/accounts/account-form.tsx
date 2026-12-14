@@ -77,7 +77,7 @@ export function AccountForm({
 
   function applySource(source?: SourceOption) {
     if (!source) return;
-    setDate(source.date);
+    setDate(adDateToBsDate(source.date) || source.date);
     setAmount(source.amount);
     setMethod(source.method);
     setDescription(source.description);
@@ -111,25 +111,25 @@ export function AccountForm({
           </div>
           <div>
             <label className="form-label" htmlFor="account-date">Income date (BS)</label>
-            <input className="form-control" id="account-date" name="date" onChange={(event) => setDate(event.target.value)} placeholder="YYYY-MM-DD" required type="text" value={date} />
+            <input className="form-control" id="account-date" name="date" onChange={(event) => setDate(event.target.value)} placeholder="YYYY-MM-DD" type="text" value={date} />
             {fieldError("date")}
           </div>
           <div>
             <label className="form-label" htmlFor="account-category">Category</label>
-            <select className="form-control" defaultValue={initial?.categoryId ?? ""} id="account-category" name="categoryId" required>
-              <option value="">Select category</option>
+            <select className="form-control" defaultValue={initial?.categoryId ?? ""} id="account-category" name="categoryId">
+              <option value="">Uncategorized</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
             {fieldError("categoryId")}
           </div>
           <div>
             <label className="form-label" htmlFor="account-amount">Amount received ({accountCurrency})</label>
-            <input className="form-control" id="account-amount" min="0.01" name="amount" onChange={(event) => setAmount(event.target.value)} required step="0.01" type="number" value={amount} />
+            <input className="form-control" id="account-amount" min="0" name="amount" onChange={(event) => setAmount(event.target.value)} step="0.01" type="number" value={amount} />
             {fieldError("amount")}
           </div>
           <div>
             <label className="form-label" htmlFor="account-method">Payment method</label>
-            <select className="form-control" id="account-method" name="method" onChange={(event) => setMethod(event.target.value)} required value={method}>
+            <select className="form-control" id="account-method" name="method" onChange={(event) => setMethod(event.target.value)} value={method}>
               {paymentMethods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             {fieldError("method")}
@@ -148,7 +148,7 @@ export function AccountForm({
           </div>
           <div className="sm:col-span-2">
             <label className="form-label" htmlFor="account-description">Description</label>
-            <textarea className="form-control min-h-24" id="account-description" maxLength={1000} name="description" onChange={(event) => setDescription(event.target.value)} required value={description} />
+            <textarea className="form-control min-h-24" id="account-description" maxLength={1000} name="description" onChange={(event) => setDescription(event.target.value)} value={description} />
             {fieldError("description")}
           </div>
         </div>
@@ -164,32 +164,32 @@ export function AccountForm({
           </div>
           <div>
             <label className="form-label" htmlFor="account-date">Expense date (BS)</label>
-            <input className="form-control" id="account-date" name="date" onChange={(event) => setDate(event.target.value)} placeholder="YYYY-MM-DD" required type="text" value={date} />
+            <input className="form-control" id="account-date" name="date" onChange={(event) => setDate(event.target.value)} placeholder="YYYY-MM-DD" type="text" value={date} />
             {fieldError("date")}
           </div>
           <div>
             <label className="form-label" htmlFor="account-category">Category</label>
-            <select className="form-control" defaultValue={initial?.categoryId ?? ""} id="account-category" name="categoryId" required>
-              <option value="">Select category</option>
+            <select className="form-control" defaultValue={initial?.categoryId ?? ""} id="account-category" name="categoryId">
+              <option value="">Uncategorized</option>
               {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
             </select>
             {fieldError("categoryId")}
           </div>
           <div>
             <label className="form-label" htmlFor="account-amount">Amount paid ({accountCurrency})</label>
-            <input className="form-control" id="account-amount" min="0.01" name="amount" onChange={(event) => setAmount(event.target.value)} required step="0.01" type="number" value={amount} />
+            <input className="form-control" id="account-amount" min="0" name="amount" onChange={(event) => setAmount(event.target.value)} step="0.01" type="number" value={amount} />
             {fieldError("amount")}
           </div>
           <div>
             <label className="form-label" htmlFor="account-method">Payment method</label>
-            <select className="form-control" id="account-method" name="method" onChange={(event) => setMethod(event.target.value)} required value={method}>
+            <select className="form-control" id="account-method" name="method" onChange={(event) => setMethod(event.target.value)} value={method}>
               {paymentMethods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </select>
             {fieldError("method")}
           </div>
           <div>
             <label className="form-label" htmlFor="account-paid-to">Paid to / vendor</label>
-            <input className="form-control" id="account-paid-to" maxLength={200} name="paidTo" onChange={(event) => setPaidTo(event.target.value)} required value={paidTo} />
+            <input className="form-control" id="account-paid-to" maxLength={200} name="paidTo" onChange={(event) => setPaidTo(event.target.value)} value={paidTo} />
             {fieldError("paidTo")}
           </div>
           <div>
@@ -198,7 +198,7 @@ export function AccountForm({
           </div>
           <div className="sm:col-span-2">
             <label className="form-label" htmlFor="account-description">Description</label>
-            <textarea className="form-control min-h-24" id="account-description" maxLength={1000} name="description" onChange={(event) => setDescription(event.target.value)} required value={description} />
+            <textarea className="form-control min-h-24" id="account-description" maxLength={1000} name="description" onChange={(event) => setDescription(event.target.value)} value={description} />
             {fieldError("description")}
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { isValidBsDate, normalizeDateInput } from "@/lib/admin/bikram-sambat";
+import { dateOrToday, isValidBsDate, normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 const datePattern = /^\d{4}-\d{2}-\d{2}$/;
 const quantityPattern = /^\d{1,9}(?:\.\d{1,3})?$/;
@@ -13,11 +13,15 @@ function isValidDate(value: string) {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
 }
 
+// Blank optional values fall back to a default instead of failing validation.
+const blankTo = (fallback: string) => (value: unknown) =>
+  typeof value === "string" && value.trim() === "" ? fallback : value;
+
 const billItemSchema = z.object({
-  description: z.string().trim().min(1, "Enter a service description.").max(500),
-  quantity: z.string().trim().regex(quantityPattern, "Enter a quantity with up to 3 decimal places."),
-  unit: z.string().trim().min(1, "Enter a unit.").max(30),
-  rate: z.string().trim().regex(moneyPattern, "Enter a valid rate with up to 2 decimal places."),
+  description: z.string().trim().max(500),
+  quantity: z.preprocess(blankTo("1"), z.string().trim().regex(quantityPattern, "Enter a quantity with up to 3 decimal places.")),
+  unit: z.preprocess(blankTo("unit"), z.string().trim().max(30)),
+  rate: z.preprocess(blankTo("0"), z.string().trim().regex(moneyPattern, "Enter a valid rate with up to 2 decimal places.")),
 });
 
 export const billInputSchema = z.object({
@@ -31,9 +35,9 @@ export const billInputSchema = z.object({
   customBillNumber: z.string().trim().max(40, "Bill number must be 40 characters or fewer."),
   billDate: z.string().refine(isValidDate, "Enter a valid bill date."),
   dueDate: z.union([z.literal(""), z.string().refine(isValidDate, "Enter a valid due date.")]),
-  discount: z.string().trim().regex(moneyPattern, "Enter a valid discount."),
+  discount: z.preprocess(blankTo("0"), z.string().trim().regex(moneyPattern, "Enter a valid discount.")),
   vatApplied: z.boolean(),
-  vatRate: z.string().trim().regex(ratePattern, "Enter a valid VAT percentage."),
+  vatRate: z.preprocess(blankTo("0"), z.string().trim().regex(ratePattern, "Enter a valid VAT percentage.")),
   notes: z.string().trim().max(5000, "Notes must be 5,000 characters or fewer."),
   items: z.array(billItemSchema).min(1, "Add at least one bill item.").max(100),
 }).superRefine((bill, context) => {
@@ -90,6 +94,11 @@ export function parseBillFormData(formData: FormData) {
     });
   }
 
+  // A bill with no rows still saves, as one blank line.
+  if (descriptions.length === 0) {
+    items.push({ description: "", quantity: "", unit: "", rate: "" });
+  }
+
   for (let index = 0; index < descriptions.length; index += 1) {
     items.push({
       description: descriptions[index],
@@ -108,7 +117,7 @@ export function parseBillFormData(formData: FormData) {
     manualAddress: formData.get("manualAddress") ?? "",
     manualPan: formData.get("manualPan") ?? "",
     customBillNumber: formData.get("customBillNumber") ?? "",
-    billDate: normalizeDateInput(String(formData.get("billDate") ?? "")),
+    billDate: dateOrToday(String(formData.get("billDate") ?? "")),
     dueDate: normalizeDateInput(String(formData.get("dueDate") ?? "")),
     discount: formData.get("discount") ?? "0",
     vatApplied: formData.get("vatApplied") === "on",

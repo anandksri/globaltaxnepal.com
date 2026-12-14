@@ -155,7 +155,7 @@ export function BillForm({
         <div className="mt-5 grid gap-4 sm:grid-cols-2">
           <div>
             <label className="form-label" htmlFor="billDate">
-              Date (BS) <span className="text-error">*</span>
+              Date (BS)
             </label>
             <input
               className="form-control"
@@ -163,7 +163,6 @@ export function BillForm({
               id="billDate"
               name="billDate"
               onChange={(event) => setBillDate(event.target.value)}
-              required
               type="text"
               placeholder="YYYY-MM-DD"
             />
@@ -180,7 +179,6 @@ export function BillForm({
                 maxLength={40}
                 name="customBillNumber"
                 onChange={(event) => setCustomBillNumber(event.target.value)}
-                required
                 value={customBillNumber}
               />
             ) : (
@@ -330,7 +328,6 @@ export function BillForm({
                   name="itemDescription"
                   onChange={(event) => updateItem(index, "description", event.target.value)}
                   placeholder="Service or item"
-                  required
                   value={item.description}
                 />
                 <input
@@ -339,7 +336,6 @@ export function BillForm({
                   min="0"
                   name="itemQuantity"
                   onChange={(event) => updateItem(index, "quantity", event.target.value)}
-                  required
                   step="0.001"
                   type="number"
                   value={item.quantity}
@@ -350,7 +346,6 @@ export function BillForm({
                   min="0"
                   name="itemRate"
                   onChange={(event) => updateItem(index, "rate", event.target.value)}
-                  required
                   step="0.01"
                   type="number"
                   value={item.rate}

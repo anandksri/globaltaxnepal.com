@@ -9,7 +9,7 @@ import type { BillingActionState } from "@/app/admin/(protected)/billing/actions
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
 import { encryptSensitiveText } from "@/lib/admin/sensitive-data";
-import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
+import { dateOrToday } from "@/lib/admin/bikram-sambat";
 
 function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
   const errors: Record<string, string> = {};
@@ -294,8 +294,8 @@ export async function markDetailsBillPaid(
   const admin = await requirePermission("BILLING", "EDIT");
   const id = z.string().min(1).max(191).safeParse(billId);
   const payment = paymentSchema.safeParse({
-    paymentDate: normalizeDateInput(String(formData.get("paymentDate") ?? "")),
-    method: formData.get("method"),
+    paymentDate: dateOrToday(String(formData.get("paymentDate") ?? "")),
+    method: formData.get("method") || "CASH",
     reference: formData.get("reference") ?? "",
   });
   if (!id.success) return { error: "This bill could not be found." };
@@ -410,9 +410,9 @@ export async function cancelDetailsBill(
 ): Promise<BillingActionState> {
   const admin = await requirePermission("BILLING", "DELETE");
   const id = z.string().min(1).max(191).safeParse(billId);
-  const reason = z.string().trim().min(5).max(500).safeParse(formData.get("reason"));
+  const reason = z.string().trim().max(500).safeParse(formData.get("reason") ?? "");
   if (!id.success) return { error: "This bill could not be found." };
-  if (!reason.success) return { error: "Provide a cancellation reason of 5 to 500 characters." };
+  if (!reason.success) return { error: "The cancellation reason must be 500 characters or fewer." };
   try {
     const result = await prisma.$transaction(async (transaction) => {
       const bill = await transaction.bill.findUnique({
@@ -424,7 +424,7 @@ export async function cancelDetailsBill(
       if (bill.status === BillStatus.CANCELLED) return "cancelled" as const;
       await transaction.bill.update({
         where: { id: bill.id },
-        data: { status: BillStatus.CANCELLED, cancelledAt: new Date(), cancellationReason: reason.data },
+        data: { status: BillStatus.CANCELLED, cancelledAt: new Date(), cancellationReason: reason.data || null },
       });
       await transaction.activityLog.create({
         data: {
@@ -432,7 +432,7 @@ export async function cancelDetailsBill(
           action: "DETAILS_BILL_CANCELLED",
           targetType: "Bill",
           targetId: bill.id,
-          metadata: { billNumber: bill.billNumber, reason: reason.data },
+          metadata: { billNumber: bill.billNumber, reason: reason.data || null },
         },
       });
       return "cancelled" as const;

@@ -14,8 +14,11 @@ export type DocumentActionState = {
 };
 
 const metadataSchema = z.object({
-  title: z.string().trim().min(1, "Enter a document title.").max(200),
-  category: z.nativeEnum(DocumentCategory),
+  title: z.string().trim().max(200),
+  category: z.preprocess(
+    (value) => (value == null || (typeof value === "string" && value.trim() === "") ? "OTHER" : value),
+    z.nativeEnum(DocumentCategory),
+  ),
   clientId: z.string().trim().max(191),
   description: z.string().trim().max(1000),
 });
@@ -31,8 +34,8 @@ function errorsFrom(issues: { path: PropertyKey[]; message: string }[]) {
 
 function getMetadata(formData: FormData) {
   return metadataSchema.safeParse({
-    title: formData.get("title"),
-    category: formData.get("category"),
+    title: formData.get("title") ?? "",
+    category: formData.get("category") ?? "",
     clientId: formData.get("clientId") ?? "",
     description: formData.get("description") ?? "",
   });
@@ -58,6 +61,8 @@ export async function updateDocument(
         select: { title: true, category: true, clientId: true, _count: { select: { monthlyDataLinks: true, manualMonthlyLinks: true } } },
       });
       if (!current) return "missing" as const;
+      // A blank title keeps the existing one.
+      const title = parsed.data.title || current.title;
       const clientId = parsed.data.clientId || null;
       if (clientId !== current.clientId && (current._count.monthlyDataLinks || current._count.manualMonthlyLinks)) return "linked" as const;
       if (clientId) {
@@ -67,7 +72,7 @@ export async function updateDocument(
       await transaction.document.update({
         where: { id: id.data },
         data: {
-          title: parsed.data.title,
+          title,
           category: parsed.data.category,
           clientId,
           description: parsed.data.description || null,
@@ -82,7 +87,7 @@ export async function updateDocument(
           metadata: {
             previousTitle: current.title,
             previousCategory: current.category,
-            title: parsed.data.title,
+            title,
             category: parsed.data.category,
           },
         },

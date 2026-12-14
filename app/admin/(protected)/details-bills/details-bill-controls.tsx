@@ -21,8 +21,8 @@ export function MarkDetailsBillPaidForm({ action }: { action: BoundAction }) {
   return (
     <form action={formAction} className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
       <div>
-        <label className="form-label" htmlFor="details-payment-date">Payment date (BS)</label>
-        <input className="form-control" defaultValue={todayBsDate()} id="details-payment-date" name="paymentDate" placeholder="YYYY-MM-DD" required type="text" />
+        <label className="form-label" htmlFor="details-payment-date">Payment date (BS) <span className="font-normal text-text-secondary">(optional)</span></label>
+        <input className="form-control" defaultValue={todayBsDate()} id="details-payment-date" name="paymentDate" placeholder="YYYY-MM-DD" type="text" />
       </div>
       <div>
         <label className="form-label" htmlFor="details-payment-method">Method</label>
@@ -56,8 +56,8 @@ export function CancelDetailsBillForm({ action }: { action: BoundAction }) {
       }}
     >
       <div className="min-w-60 flex-1">
-        <label className="form-label" htmlFor="details-cancel-reason">Cancellation reason</label>
-        <input className="form-control" id="details-cancel-reason" maxLength={500} minLength={5} name="reason" onChange={(event) => setReason(event.target.value)} required value={reason} />
+        <label className="form-label" htmlFor="details-cancel-reason">Cancellation reason <span className="font-normal text-text-secondary">(optional)</span></label>
+        <input className="form-control" id="details-cancel-reason" maxLength={500} name="reason" onChange={(event) => setReason(event.target.value)} value={reason} />
       </div>
       <button className="button border border-error bg-surface text-error hover:bg-error/5" disabled={pending} type="submit">{pending ? "Cancelling…" : "Cancel bill"}</button>
       {state.error && <p className="w-full text-sm text-error" role="alert">{state.error}</p>}

@@ -19,7 +19,10 @@ export type StaffActionState = SettingsActionState & { invitePath?: string };
 
 const optionalEmail = z.union([z.literal(""), z.string().trim().email().max(254)]);
 const companySchema = z.object({
-  name: z.string().trim().min(1, "Enter a company name.").max(200),
+  name: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? "Global Tax Nepal" : value),
+    z.string().trim().max(200),
+  ),
   address: z.string().trim().max(500),
   phone: z.string().trim().max(40),
   email: optionalEmail,
@@ -34,7 +37,10 @@ const companySchema = z.object({
   bankAccountNumber: z.string().trim().max(100),
   bankBranch: z.string().trim().max(150),
   paymentInstructions: z.string().trim().max(3000),
-  currencyCode: z.string().trim().regex(/^[A-Z]{3}$/, "Enter a 3-letter currency code."),
+  currencyCode: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? "NPR" : value),
+    z.string().trim().regex(/^[A-Z]{3}$/, "Enter a 3-letter currency code."),
+  ),
 });
 
 function firstError(issues: { path: PropertyKey[]; message: string }[]) {

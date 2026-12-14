@@ -5,7 +5,7 @@ import { z } from "zod";
 import { isRegisterKind, registerDefinitions, validateRegisterData } from "@/lib/admin/office-registers";
 import { prisma } from "@/lib/prisma";
 import { requireRegisterAccess } from "../access";
-import { formatBsDate } from "@/lib/admin/bikram-sambat";
+import { adDateToBsDate, formatBsDate, normalizeDateInput } from "@/lib/admin/bikram-sambat";
 
 export const dynamic = "force-dynamic";
 
@@ -19,8 +19,9 @@ export default async function RegisterListPage({ params, searchParams }: {
   const canCreate = admin.roleName === "SUPER_ADMIN" || admin.permissions.some((permission) =>
     permission.module === AdminModule.STUDENTS && permission.action === PermissionAction.CREATE);
   const search = await searchParams;
-  const from = typeof search.from === "string" ? search.from : "";
-  const to = typeof search.to === "string" ? search.to : "";
+  // Typed as BS; held as AD for the query.
+  const from = normalizeDateInput(typeof search.from === "string" ? search.from.trim() : "");
+  const to = normalizeDateInput(typeof search.to === "string" ? search.to.trim() : "");
   const datesValid = (!from || z.iso.date().safeParse(from).success) &&
     (!to || z.iso.date().safeParse(to).success) && (!from || !to || from <= to);
   const fromDate = datesValid && from ? new Date(`${from}T00:00:00.000Z`) : undefined;
@@ -67,8 +68,8 @@ export default async function RegisterListPage({ params, searchParams }: {
     </div>
     {kind === "client-follow-up" && <>
       <form className="admin-filter-grid border border-border bg-surface p-4" method="get">
-        <div><label className="form-label" htmlFor="register-from">Registers created from (BS)</label><input className="form-control" defaultValue={from} id="register-from" name="from" placeholder="YYYY-MM-DD" type="text" /></div>
-        <div><label className="form-label" htmlFor="register-to">Registers created to (BS)</label><input className="form-control" defaultValue={to} id="register-to" name="to" placeholder="YYYY-MM-DD" type="text" /></div>
+        <div><label className="form-label" htmlFor="register-from">Registers created from (BS)</label><input className="form-control" defaultValue={adDateToBsDate(from)} id="register-from" name="from" placeholder="YYYY-MM-DD" type="text" /></div>
+        <div><label className="form-label" htmlFor="register-to">Registers created to (BS)</label><input className="form-control" defaultValue={adDateToBsDate(to)} id="register-to" name="to" placeholder="YYYY-MM-DD" type="text" /></div>
         <button className="button button-primary" type="submit">Show period</button>
         <Link className="button button-secondary" href={`/admin/students/registers/${kind}`}>Clear</Link>
       </form>

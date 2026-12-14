@@ -107,14 +107,14 @@ function MetadataFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
-        <label className="form-label" htmlFor="document-title">Document title</label>
-        <input className="form-control" id="document-title" maxLength={200} name="title" onChange={(event) => setTitle(event.target.value)} required value={title} />
+        <label className="form-label" htmlFor="document-title">Document title <span className="font-normal text-text-secondary">(optional, defaults to the file name)</span></label>
+        <input className="form-control" id="document-title" maxLength={200} name="title" onChange={(event) => setTitle(event.target.value)} value={title} />
         {fieldErrors.title && <p className="form-hint form-hint-error">{fieldErrors.title}</p>}
       </div>
       <div>
-        <label className="form-label" htmlFor="document-category">Category</label>
-        <select className="form-control" id="document-category" name="category" onChange={(event) => setCategory(event.target.value)} required value={category}>
-          <option value="">Select category</option>
+        <label className="form-label" htmlFor="document-category">Category <span className="font-normal text-text-secondary">(optional)</span></label>
+        <select className="form-control" id="document-category" name="category" onChange={(event) => setCategory(event.target.value)} value={category}>
+          <option value="">Other</option>
           {categories.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
         </select>
         {fieldErrors.category && <p className="form-hint form-hint-error">{fieldErrors.category}</p>}

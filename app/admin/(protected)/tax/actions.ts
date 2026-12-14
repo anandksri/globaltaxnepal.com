@@ -8,7 +8,7 @@ import { z } from "zod";
 import { requirePermission, requireSuperAdmin } from "@/lib/admin/auth";
 import { isDocumentForClient } from "@/lib/admin/tax";
 import { getDocumentFileMetadata, maxDocumentSize } from "@/lib/admin/document-storage";
-import { bsDateToAdDate, isValidBsDate } from "@/lib/admin/bikram-sambat";
+import { bsDateToAdDate, isValidBsDate, todayAdDate, todayBsDate } from "@/lib/admin/bikram-sambat";
 import { prisma } from "@/lib/prisma";
 
 export type TaxActionState = {
@@ -20,11 +20,10 @@ const optionalDate = z.union([
   z.literal(""),
   z.string().refine(isValidBsDate, "Enter a valid BS date."),
 ]);
-const requiredDate = optionalDate.refine((value) => value !== "", "Enter a due date.");
 const taxRecordSchema = z.object({
   clientId: z.string().trim().min(1, "Select a client.").max(191),
-  taxPeriod: z.string().trim().min(1, "Enter a tax period.").max(100),
-  taxType: z.string().trim().min(1, "Enter a tax type.").max(100),
+  taxPeriod: z.string().trim().max(100),
+  taxType: z.string().trim().max(100),
   filingStatus: z.nativeEnum(TaxFilingStatus),
   filingDate: optionalDate,
   dueDate: optionalDate,
@@ -39,9 +38,9 @@ const complianceSchema = z.object({
   manualPan: z.string().trim().max(20),
   manualPhone: z.string().trim().max(40),
   manualAddress: z.string().trim().max(500),
-  category: z.string().trim().min(1, "Enter a compliance category.").max(100),
+  category: z.string().trim().max(100),
   description: z.string().trim().max(1000),
-  dueDate: requiredDate,
+  dueDate: optionalDate,
   assignedToId: z.string().trim().max(191),
   status: z.nativeEnum(ComplianceStatus),
   completedAt: optionalDate,
@@ -307,9 +306,18 @@ export async function updateTaxRecord(
   redirect(`/admin/tax/records/${id.data}`);
 }
 
+function todayDate() {
+  return new Date(`${todayAdDate()}T00:00:00.000Z`);
+}
+
+// A task saved without a due date is due today.
+function dueDateValue(value: string) {
+  return optionalDateValue(value) ?? todayDate();
+}
+
 function completionDate(status: ComplianceStatus, suppliedDate: string) {
   if (status !== ComplianceStatus.COMPLETED) return null;
-  return optionalDateValue(suppliedDate) ?? new Date(new Date().toISOString().slice(0, 10));
+  return optionalDateValue(suppliedDate) ?? todayDate();
 }
 
 async function readComplianceUpload(formData: FormData) {
@@ -386,9 +394,9 @@ export async function createComplianceTask(
         data: {
           title: parsed.data.title,
           clientId,
-          category: parsed.data.category,
+          category: parsed.data.category || "General",
           description: parsed.data.description || null,
-          dueDate: optionalDateValue(parsed.data.dueDate)!,
+          dueDate: dueDateValue(parsed.data.dueDate),
           assignedToId,
           status: parsed.data.status,
           completedAt: completionDate(parsed.data.status, parsed.data.completedAt),
@@ -445,7 +453,7 @@ export async function createComplianceTask(
         task.id,
         parsed.data.assignedToId,
         task.title,
-        parsed.data.dueDate,
+        parsed.data.dueDate || todayBsDate(),
       ).catch((error) => {
         console.error("[admin-tax] Task assignment notification failed.", {
           name: error instanceof Error ? error.name : "UnknownError",
@@ -526,9 +534,9 @@ export async function updateComplianceTask(
         data: {
           title: parsed.data.title,
           clientId,
-          category: parsed.data.category,
+          category: parsed.data.category || "General",
           description: parsed.data.description || null,
-          dueDate: optionalDateValue(parsed.data.dueDate)!,
+          dueDate: dueDateValue(parsed.data.dueDate),
           assignedToId,
           status: parsed.data.status,
           completedAt: completionDate(parsed.data.status, parsed.data.completedAt),
@@ -587,7 +595,7 @@ export async function updateComplianceTask(
       id.data,
       parsed.data.assignedToId,
       parsed.data.title,
-      parsed.data.dueDate,
+      parsed.data.dueDate || todayBsDate(),
     ).catch((error) => {
       console.error("[admin-tax] Task reassignment notification failed.", {
         name: error instanceof Error ? error.name : "UnknownError",
@@ -655,7 +663,7 @@ export async function completeComplianceTask(
       if (task.status === ComplianceStatus.COMPLETED) return "completed" as const;
       await transaction.complianceTask.update({
         where: { id: id.data },
-        data: { status: ComplianceStatus.COMPLETED, completedAt: new Date(new Date().toISOString().slice(0, 10)) },
+        data: { status: ComplianceStatus.COMPLETED, completedAt: todayDate() },
       });
       await transaction.activityLog.create({
         data: {

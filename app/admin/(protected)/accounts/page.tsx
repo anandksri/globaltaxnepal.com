@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getAccountsOverview, normalizeAccountFilters } from "@/lib/admin/accounts";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
+import { adDateToBsDate } from "@/lib/admin/bikram-sambat";
 import { AccountEntriesTable } from "./account-list";
 
 export const metadata: Metadata = { title: "Accounts overview" };
@@ -19,11 +20,11 @@ export default async function AccountsOverviewPage({
       <form action="/admin/accounts" className="flex flex-wrap items-end gap-3 border border-border bg-surface p-4" method="get">
         <div>
           <label className="form-label" htmlFor="overview-from">From</label>
-          <input className="form-control" defaultValue={filters.from} id="overview-from" name="from" placeholder="YYYY-MM-DD" type="text" />
+          <input className="form-control" defaultValue={adDateToBsDate(filters.from)} id="overview-from" name="from" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div>
           <label className="form-label" htmlFor="overview-to">To</label>
-          <input className="form-control" defaultValue={filters.to} id="overview-to" name="to" placeholder="YYYY-MM-DD" type="text" />
+          <input className="form-control" defaultValue={adDateToBsDate(filters.to)} id="overview-to" name="to" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <button className="button button-primary" type="submit">Apply dates</button>
       </form>

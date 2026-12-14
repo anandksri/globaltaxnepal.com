@@ -7,7 +7,7 @@ import { z } from "zod";
 import type { BillingActionState } from "@/app/admin/(protected)/billing/actions";
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
-import { isValidBsDate, normalizeDateInput } from "@/lib/admin/bikram-sambat";
+import { dateOrToday, isValidBsDate } from "@/lib/admin/bikram-sambat";
 
 function validDate(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
@@ -18,7 +18,10 @@ function validDate(value: string) {
 
 const commonSchema = z.object({
   voucherDate: z.string().refine(validDate, "Enter a valid voucher date."),
-  amount: z.string().trim().regex(/^\d{1,12}(?:\.\d{1,2})?$/, "Enter a valid amount."),
+  amount: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? "0" : value),
+    z.string().trim().regex(/^\d{1,12}(?:\.\d{1,2})?$/, "Enter a valid amount."),
+  ),
   method: z.nativeEnum(PaymentMethod),
   reference: z.string().trim().max(100),
 });
@@ -61,9 +64,9 @@ function actionError(issues: { path: PropertyKey[]; message: string }[]): Billin
 function readForm(formData: FormData) {
   return {
     customerMode: formData.get("customerMode") === "manual" ? "manual" : "existing",
-    voucherDate: normalizeDateInput(String(formData.get("voucherDate") ?? "")),
+    voucherDate: dateOrToday(String(formData.get("voucherDate") ?? "")),
     amount: formData.get("amount"),
-    method: formData.get("method"),
+    method: formData.get("method") || "CASH",
     reference: formData.get("reference") ?? "",
     customVoucherNumber: formData.get("customVoucherNumber") ?? "",
     manualName: formData.get("manualName") ?? "",
@@ -79,9 +82,7 @@ function dateValue(value: string) {
 }
 
 function amountValue(value: string) {
-  const amount = new Prisma.Decimal(value);
-  if (!amount.greaterThan(0)) throw new Error("VOUCHER_AMOUNT_MUST_BE_POSITIVE");
-  return amount;
+  return new Prisma.Decimal(value);
 }
 
 async function nextVoucherNumber(
@@ -108,9 +109,6 @@ async function nextVoucherNumber(
 }
 
 function knownFailure(error: unknown): BillingActionState | null {
-  if (error instanceof Error && error.message === "VOUCHER_AMOUNT_MUST_BE_POSITIVE") {
-    return { error: "Amount must be greater than zero." };
-  }
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
     return { error: "A voucher number conflict occurred. Please try again." };
   }
@@ -128,7 +126,7 @@ export async function createReceiptVoucher(
   const parsed = receiptSchema.safeParse({
     ...readForm(formData),
     clientId: formData.get("clientId") ?? "",
-    description: formData.get("description"),
+    description: formData.get("description") ?? "",
   });
   if (!parsed.success) return actionError(parsed.error.issues);
   let voucherId: string;
@@ -208,7 +206,7 @@ export async function updateReceiptVoucher(
   const parsed = receiptSchema.safeParse({
     ...readForm(formData),
     clientId: formData.get("clientId") ?? "",
-    description: formData.get("description"),
+    description: formData.get("description") ?? "",
   });
   if (!id.success) return { error: "This voucher could not be found." };
   if (!parsed.success) return actionError(parsed.error.issues);
@@ -326,7 +324,7 @@ export async function createPaymentVoucher(
   const parsed = paymentSchema.safeParse({
     ...readForm(formData),
     payeeName: formData.get("payeeName"),
-    purpose: formData.get("purpose"),
+    purpose: formData.get("purpose") ?? "",
   });
   if (!parsed.success) return actionError(parsed.error.issues);
   let voucherId: string;
@@ -395,7 +393,7 @@ export async function updatePaymentVoucher(
   const parsed = paymentSchema.safeParse({
     ...readForm(formData),
     payeeName: formData.get("payeeName"),
-    purpose: formData.get("purpose"),
+    purpose: formData.get("purpose") ?? "",
   });
   if (!id.success) return { error: "This voucher could not be found." };
   if (!parsed.success) return actionError(parsed.error.issues);

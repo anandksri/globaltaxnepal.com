@@ -12,8 +12,11 @@ const schema = z.object({
   uploadId: z.string().uuid(),
   index: z.coerce.number().int().min(0),
   size: z.coerce.number().int().min(1).max(documentUploadLimit),
-  title: z.string().trim().min(1).max(200),
-  category: z.nativeEnum(DocumentCategory),
+  title: z.string().trim().max(200),
+  category: z.preprocess(
+    (value) => (value == null || (typeof value === "string" && value.trim() === "") ? "OTHER" : value),
+    z.nativeEnum(DocumentCategory),
+  ),
   clientId: z.string().trim().max(191),
   description: z.string().trim().max(1000),
 });
@@ -53,6 +56,7 @@ export async function POST(request: NextRequest) {
   if (!originalName || originalName.length > 255) {
     return NextResponse.json({ error: "The file name is invalid or too long." }, { status: 400 });
   }
+  const documentTitle = title || originalName.replace(/\.[^.]+$/, "").trim().slice(0, 200) || originalName.slice(0, 200);
   const bytes = new Uint8Array(await file.arrayBuffer());
 
   try {
@@ -84,7 +88,7 @@ export async function POST(request: NextRequest) {
       const fileMetadata = getDocumentFileMetadata(originalName, file.type, contents);
       const document = await transaction.document.create({
         data: {
-          title, category, clientId: clientId || null, description: description || null,
+          title: documentTitle, category, clientId: clientId || null, description: description || null,
           originalName,
           storageKey: fileMetadata.storageKey,
           mimeType: fileMetadata.mimeType,
@@ -100,7 +104,7 @@ export async function POST(request: NextRequest) {
           action: "DOCUMENT_UPLOADED",
           targetType: "Document",
           targetId: document.id,
-          metadata: { title, category, fileSize: size },
+          metadata: { title: documentTitle, category, fileSize: size },
         },
       });
       await transaction.documentUpload.delete({ where: { id: uploadId } });

@@ -1,5 +1,6 @@
 import PDFDocument from "pdfkit";
 import { requirePermission } from "@/lib/admin/auth";
+import { adDateToBsDate, formatBsDateTime, todayAdDate } from "@/lib/admin/bikram-sambat";
 import {
   getBillingReport,
   getClientReport,
@@ -35,7 +36,7 @@ async function reportRows(report: string, params: Record<string, string | string
         "Bill number": row.billNumber,
         Type: row.billType === "NORMAL" ? "Normal Bill" : "Details Bill",
         Client: row.clientName,
-        Date: row.billDate.toISOString().slice(0, 10),
+        Date: adDateToBsDate(row.billDate),
         Total: row.totalAmount,
         Paid: row.paidAmount,
         Outstanding: row.outstandingAmount,
@@ -50,7 +51,7 @@ async function reportRows(report: string, params: Record<string, string | string
       title: "Income and expense report",
       headers: ["Date", "Reference", "Type", "Party", "Category", "Amount", "Currency"],
       rows: data.transactions.map((row) => ({
-        Date: row.date.toISOString().slice(0, 10),
+        Date: adDateToBsDate(row.date),
         Reference: row.reference,
         Type: row.type,
         Party: row.party,
@@ -93,10 +94,10 @@ async function reportRows(report: string, params: Record<string, string | string
       { Date: "", Task: "Completed compliance tasks", Client: "", Status: String(data.completedTasks), Category: "Summary" },
       { Date: "", Task: "Overdue compliance tasks", Client: "", Status: String(data.overdueTasks), Category: "Summary" },
       ...[...data.upcomingDeadlines, ...data.overdueRows].map((task) => ({
-        Date: task.dueDate.toISOString().slice(0, 10),
+        Date: adDateToBsDate(task.dueDate),
         Task: task.title,
         Client: task.client?.displayName ?? "Company",
-        Status: task.dueDate < new Date(new Date().toISOString().slice(0, 10)) ? "Overdue" : task.status,
+        Status: task.dueDate < new Date(`${todayAdDate()}T00:00:00.000Z`) ? "Overdue" : task.status,
         Category: task.category,
       })),
     ];
@@ -128,7 +129,7 @@ function createPdf(title: string, headers: string[], rows: ExportRow[]) {
   });
   document.fillColor("#172B4D").font("Helvetica-Bold").fontSize(18).text(title);
   document.moveDown(0.5).fillColor("#526174").font("Helvetica").fontSize(8)
-    .text(`Generated ${new Date().toLocaleString("en-NP", { timeZone: "Asia/Kathmandu" })}`);
+    .text(`Generated ${formatBsDateTime(new Date())}`);
   document.moveDown();
   for (const row of rows) {
     const line = headers.map((header) => `${header}: ${row[header] ?? "—"}`).join("   |   ");

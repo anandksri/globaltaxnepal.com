@@ -45,12 +45,17 @@ export function ReportFilters({
   );
 }
 
+// Filter dates are held as AD for queries but travel in URLs as BS, the calendar users type.
+function urlValue(key: string, value: string) {
+  return key === "from" || key === "to" ? adDateToBsDate(value) : value;
+}
+
 export function ExportLinks({ report, filters }: {
   report: string;
   filters: Record<string, string>;
 }) {
   const query = new URLSearchParams({ report });
-  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
+  for (const [key, value] of Object.entries(filters)) if (value) query.set(key, urlValue(key, value));
   const base = `/admin/reports/export?${query.toString()}`;
   return (
     <div className="flex flex-wrap gap-2">
@@ -72,7 +77,7 @@ export function ReportPagination({
 }) {
   function href(nextPage: number) {
     const params = new URLSearchParams();
-    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, value);
+    for (const [key, value] of Object.entries(filters)) if (value) params.set(key, urlValue(key, value));
     params.set("page", String(nextPage));
     return `${path}?${params.toString()}`;
   }

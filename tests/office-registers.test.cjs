@@ -176,3 +176,21 @@ test("register access requires student and relevant source permissions", async (
   assert.ok(calls.includes("STAFF_MANAGEMENT:VIEW"));
   assert.ok(calls.includes("BILLING:VIEW"));
 });
+
+test("every register saves with all fields blank, including blank staff times", () => {
+  for (const kind of Object.keys(registerDefinitions)) {
+    const blank = emptyData(kind);
+    assert.equal(validateRegisterData(kind, blank).success, true, `${kind} with no rows`);
+    const oneRow = Object.fromEntries(registerDefinitions[kind].sections.map((section) => [
+      section.key,
+      [Object.fromEntries(section.fields.map((field) => [field.key, ""]))],
+    ]));
+    assert.equal(validateRegisterData(kind, oneRow).success, true, `${kind} with one blank row`);
+  }
+});
+
+test("staff time still rejects an end time that is not after a given start time", () => {
+  const data = emptyData("staff-time");
+  data.entries.push({ staff: "", task: "", start: "10:00", end: "09:00", remarks: "" });
+  assert.equal(validateRegisterData("staff-time", data).success, false);
+});

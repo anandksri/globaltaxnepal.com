@@ -3,7 +3,7 @@
 import { Upload, X } from "lucide-react";
 import { useActionState, useState } from "react";
 import type { TaxActionState } from "./actions";
-import { adDateToBsDate, todayBsDate } from "@/lib/admin/bikram-sambat";
+import { todayBsDate } from "@/lib/admin/bikram-sambat";
 
 type BoundAction = (state: TaxActionState, formData: FormData) => Promise<TaxActionState>;
 type ClientOption = {
@@ -89,15 +89,15 @@ export function TaxRecordForm({
         </div>
         <div>
           <label className="form-label" htmlFor="tax-period">Tax period / fiscal year</label>
-          <input className="form-control" defaultValue={initial?.taxPeriod ?? ""} id="tax-period" maxLength={100} name="taxPeriod" placeholder="Enter applicable period" required />
+          <input className="form-control" defaultValue={initial?.taxPeriod ?? ""} id="tax-period" maxLength={100} name="taxPeriod" placeholder="Enter applicable period" />
         </div>
         <div>
           <label className="form-label" htmlFor="tax-type">Tax type</label>
-          <input className="form-control" defaultValue={initial?.taxType ?? ""} id="tax-type" maxLength={100} name="taxType" placeholder="Enter applicable tax type" required />
+          <input className="form-control" defaultValue={initial?.taxType ?? ""} id="tax-type" maxLength={100} name="taxType" placeholder="Enter applicable tax type" />
         </div>
         <div>
           <label className="form-label" htmlFor="tax-filing-status">Filing status</label>
-          <select className="form-control" defaultValue={initial?.filingStatus ?? "NOT_FILED"} id="tax-filing-status" name="filingStatus" required>
+          <select className="form-control" defaultValue={initial?.filingStatus ?? "NOT_FILED"} id="tax-filing-status" name="filingStatus">
             <option value="NOT_FILED">Not filed</option>
             <option value="IN_PROGRESS">In progress</option>
             <option value="FILED">Filed</option>
@@ -105,11 +105,11 @@ export function TaxRecordForm({
         </div>
         <div>
           <label className="form-label" htmlFor="tax-filing-date">Filing date <span className="font-normal text-text-secondary">(optional, BS)</span></label>
-          <input className="form-control" defaultValue={adDateToBsDate(initial?.filingDate)} id="tax-filing-date" name="filingDate" placeholder="YYYY-MM-DD" type="text" />
+          <input className="form-control" defaultValue={initial?.filingDate ?? ""} id="tax-filing-date" name="filingDate" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div>
           <label className="form-label" htmlFor="tax-due-date">Due date <span className="font-normal text-text-secondary">(optional, BS)</span></label>
-          <input className="form-control" defaultValue={adDateToBsDate(initial?.dueDate)} id="tax-due-date" name="dueDate" placeholder="YYYY-MM-DD" type="text" />
+          <input className="form-control" defaultValue={initial?.dueDate ?? ""} id="tax-due-date" name="dueDate" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div className="sm:col-span-2">
           <label className="form-label" htmlFor="tax-notes">Notes <span className="font-normal text-text-secondary">(optional)</span></label>
@@ -140,8 +140,8 @@ export function ComplianceTaskForm({
     initial?.clientId ? "existing" : "company",
   );
   const [uploadedFileName, setUploadedFileName] = useState("");
-  const [dueDate, setDueDate] = useState(adDateToBsDate(initial?.dueDate) || todayBsDate());
-  const [completedAt, setCompletedAt] = useState(adDateToBsDate(initial?.completedAt));
+  const [dueDate, setDueDate] = useState(initial?.dueDate || todayBsDate());
+  const [completedAt, setCompletedAt] = useState(initial?.completedAt ?? "");
   return (
     <form action={formAction} className="space-y-5">
       <Errors state={state} />
@@ -167,8 +167,8 @@ export function ComplianceTaskForm({
         {clientMode === "existing" && (
           <div className="sm:col-span-2">
             <label className="form-label" htmlFor="compliance-client">Select client</label>
-            <select className="form-control" defaultValue={initial?.clientId ?? ""} id="compliance-client" name="clientId" required>
-              <option value="">Select a client</option>
+            <select className="form-control" defaultValue={initial?.clientId ?? ""} id="compliance-client" name="clientId">
+              <option value="">No client</option>
               {clients.map((client) => <option key={client.id} value={client.id}>{client.displayName}</option>)}
             </select>
             {state.fieldErrors?.clientId && <p className="mt-1 text-sm text-error">{state.fieldErrors.clientId}</p>}
@@ -196,11 +196,11 @@ export function ComplianceTaskForm({
           </>
         )}
         <div>
-          <label className="form-label" htmlFor="compliance-category">Compliance category</label>
-          <input className="form-control" defaultValue={initial?.category ?? ""} id="compliance-category" maxLength={100} name="category" placeholder="Enter a category" required />
+          <label className="form-label" htmlFor="compliance-category">Compliance category <span className="font-normal text-text-secondary">(optional)</span></label>
+          <input className="form-control" defaultValue={initial?.category ?? ""} id="compliance-category" maxLength={100} name="category" placeholder="General" />
         </div>
         <div>
-          <label className="form-label" htmlFor="compliance-due-date">Due date <span className="font-normal text-text-secondary">(BS)</span></label>
+          <label className="form-label" htmlFor="compliance-due-date">Due date <span className="font-normal text-text-secondary">(optional, BS)</span></label>
           <input
             className="form-control"
             id="compliance-due-date"
@@ -210,13 +210,12 @@ export function ComplianceTaskForm({
             onChange={(event) => setDueDate(formatBsDateInput(event.target.value))}
             pattern="[0-9]{4}-[0-9]{2}-[0-9]{2}"
             placeholder="2083-08-28"
-            required
             type="text"
             value={dueDate}
           />
         </div>
         <div>
-          <label className="form-label" htmlFor="compliance-assignee">Assign to staff <span className="font-normal text-text-secondary">(required for staff task)</span></label>
+          <label className="form-label" htmlFor="compliance-assignee">Assign to staff <span className="font-normal text-text-secondary">(optional)</span></label>
           <select className="form-control" defaultValue={initial?.assignedToId ?? ""} id="compliance-assignee" name="assignedToId">
             <option value="">Select a staff member</option>
             {staff.map((user) => <option key={user.id} value={user.id}>{user.name || user.email}</option>)}
@@ -224,7 +223,7 @@ export function ComplianceTaskForm({
         </div>
         <div>
           <label className="form-label" htmlFor="compliance-status">Status</label>
-          <select className="form-control" defaultValue={initial?.status ?? "PENDING"} id="compliance-status" name="status" required>
+          <select className="form-control" defaultValue={initial?.status ?? "PENDING"} id="compliance-status" name="status">
             <option value="PENDING">Pending</option>
             <option value="IN_PROGRESS">In progress</option>
             <option value="COMPLETED">Completed</option>

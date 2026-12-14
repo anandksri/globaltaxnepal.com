@@ -12,7 +12,7 @@ import { z } from "zod";
 import type { BillingActionState } from "@/app/admin/(protected)/billing/actions";
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
-import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
+import { dateOrToday } from "@/lib/admin/bikram-sambat";
 
 export type AccountActionState = {
   error?: string;
@@ -28,9 +28,12 @@ const dateSchema = z.string().refine((value) => {
 
 const baseSchema = z.object({
   date: dateSchema,
-  categoryId: z.string().trim().min(1, "Select a category.").max(191),
-  description: z.string().trim().min(1, "Enter a description.").max(1000),
-  amount: z.string().trim().regex(/^\d{1,12}(?:\.\d{1,2})?$/, "Enter a valid amount."),
+  categoryId: z.string().trim().max(191),
+  description: z.string().trim().max(1000),
+  amount: z.preprocess(
+    (value) => (typeof value === "string" && value.trim() === "" ? "0" : value),
+    z.string().trim().regex(/^\d{1,12}(?:\.\d{1,2})?$/, "Enter a valid amount."),
+  ),
   method: z.nativeEnum(PaymentMethod),
   reference: z.string().trim().max(100),
 });
@@ -42,7 +45,7 @@ const incomeSchema = baseSchema.extend({
 });
 
 const expenseSchema = baseSchema.extend({
-  paidTo: z.string().trim().min(1, "Enter the payee or vendor.").max(200),
+  paidTo: z.string().trim().max(200),
   sourcePaymentVoucherId: z.string().trim().max(191),
 });
 
@@ -57,11 +60,11 @@ function fieldErrors(issues: { path: PropertyKey[]; message: string }[]) {
 
 function accountFormData(formData: FormData) {
   return {
-    date: normalizeDateInput(String(formData.get("date") ?? "")),
-    categoryId: formData.get("categoryId"),
-    description: formData.get("description"),
-    amount: formData.get("amount"),
-    method: formData.get("method"),
+    date: dateOrToday(String(formData.get("date") ?? "")),
+    categoryId: formData.get("categoryId") ?? "",
+    description: formData.get("description") ?? "",
+    amount: formData.get("amount") ?? "",
+    method: formData.get("method") || "CASH",
     reference: formData.get("reference") ?? "",
   };
 }
@@ -71,9 +74,7 @@ function dateValue(value: string) {
 }
 
 function amountValue(value: string) {
-  const amount = new Prisma.Decimal(value);
-  if (!amount.greaterThan(0)) throw new Error("ACCOUNT_AMOUNT_MUST_BE_POSITIVE");
-  return amount;
+  return new Prisma.Decimal(value);
 }
 
 async function nextReference(
@@ -93,9 +94,6 @@ async function nextReference(
 }
 
 function knownFailure(error: unknown, noun: string): BillingActionState | null {
-  if (error instanceof Error && error.message === "ACCOUNT_AMOUNT_MUST_BE_POSITIVE") {
-    return { error: "Amount must be greater than zero." };
-  }
   if (error instanceof Prisma.PrismaClientKnownRequestError) {
     if (error.code === "P2002") return { error: "This account entry or linked source already exists." };
     if (error.code === "P2034") return { error: `Another ${noun} update occurred. Refresh and try again.` };
@@ -109,6 +107,15 @@ async function validCategory(
   id: string,
   type: AccountCategoryType,
 ) {
+  // No category chosen: file the entry under a shared "Uncategorized" category.
+  if (!id) {
+    return transaction.accountCategory.upsert({
+      where: { type_name: { type, name: "Uncategorized" } },
+      create: { type, name: "Uncategorized" },
+      update: {},
+      select: { id: true },
+    });
+  }
   return transaction.accountCategory.findFirst({ where: { id, type }, select: { id: true } });
 }
 
@@ -181,7 +188,6 @@ export async function createIncome(
     sourceReceiptVoucherId: formData.get("sourceReceiptVoucherId") ?? "",
   });
   if (!parsed.success) return { error: "Review the highlighted fields and try again.", fieldErrors: fieldErrors(parsed.error.issues) };
-  if (!parsed.data.amount || !new Prisma.Decimal(parsed.data.amount).greaterThan(0)) return { error: "Amount must be greater than zero." };
 
   let id = "";
   try {
@@ -269,7 +275,6 @@ export async function updateIncome(
   });
   if (!validId.success) return { error: "This income record could not be found." };
   if (!parsed.success) return { error: "Review the highlighted fields and try again.", fieldErrors: fieldErrors(parsed.error.issues) };
-  if (!new Prisma.Decimal(parsed.data.amount).greaterThan(0)) return { error: "Amount must be greater than zero." };
   try {
     const outcome = await prisma.$transaction(async (transaction) => {
       const current = await transaction.incomeRecord.findUnique({
@@ -371,7 +376,6 @@ export async function createExpense(
     sourcePaymentVoucherId: formData.get("sourcePaymentVoucherId") ?? "",
   });
   if (!parsed.success) return { error: "Review the highlighted fields and try again.", fieldErrors: fieldErrors(parsed.error.issues) };
-  if (!new Prisma.Decimal(parsed.data.amount).greaterThan(0)) return { error: "Amount must be greater than zero." };
   let id = "";
   try {
     const created = await prisma.$transaction(async (transaction) => {
@@ -440,7 +444,6 @@ export async function updateExpense(
   });
   if (!validId.success) return { error: "This expense record could not be found." };
   if (!parsed.success) return { error: "Review the highlighted fields and try again.", fieldErrors: fieldErrors(parsed.error.issues) };
-  if (!new Prisma.Decimal(parsed.data.amount).greaterThan(0)) return { error: "Amount must be greater than zero." };
   try {
     const outcome = await prisma.$transaction(async (transaction) => {
       const current = await transaction.expenseRecord.findUnique({

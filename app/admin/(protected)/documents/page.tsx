@@ -158,8 +158,8 @@ function pageHref(
   if (filters.q) params.set("q", filters.q);
   if (filters.category) params.set("category", filters.category);
   if (filters.clientId) params.set("client", filters.clientId);
-  if (filters.from) params.set("from", filters.from);
-  if (filters.to) params.set("to", filters.to);
+  if (filters.from) params.set("from", adDateToBsDate(filters.from));
+  if (filters.to) params.set("to", adDateToBsDate(filters.to));
   params.set("page", String(page));
   return `/admin/documents?${params.toString()}`;
 }

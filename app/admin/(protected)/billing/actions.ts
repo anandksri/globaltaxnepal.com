@@ -14,7 +14,7 @@ import {
 } from "@/lib/admin/billing";
 import { requirePermission } from "@/lib/admin/auth";
 import { prisma } from "@/lib/prisma";
-import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
+import { dateOrToday } from "@/lib/admin/bikram-sambat";
 
 export type BillingActionState = {
   error?: string;
@@ -366,12 +366,12 @@ export async function recordPayment(
       return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
     }),
     method: z.nativeEnum(PaymentMethod),
-    amount: z.string().trim().regex(/^\d{1,12}(?:\.\d{1,2})?$/),
+    amount: z.union([z.literal(""), z.string().trim().regex(/^\d{1,12}(?:\.\d{1,2})?$/)]),
     reference: z.string().trim().max(100),
     notes: z.string().trim().max(1000),
   }).safeParse({
-    paymentDate: normalizeDateInput(String(formData.get("paymentDate") ?? "")),
-    method: formData.get("method"),
+    paymentDate: dateOrToday(String(formData.get("paymentDate") ?? "")),
+    method: formData.get("method") || "CASH",
     amount: formData.get("amount"),
     reference: formData.get("reference") ?? "",
     notes: formData.get("notes") ?? "",
@@ -383,8 +383,10 @@ export async function recordPayment(
     };
   }
 
-  const amount = moneyToCents(parsed.data.amount);
-  if (amount <= 0n) return { error: "Payment amount must be greater than zero." };
+  // A blank amount records the full outstanding balance.
+  if (parsed.data.amount && moneyToCents(parsed.data.amount) <= 0n) {
+    return { error: "Payment amount must be greater than zero." };
+  }
 
   try {
     const result = await prisma.$transaction(async (transaction) => {
@@ -401,7 +403,8 @@ export async function recordPayment(
         new Prisma.Decimal(0),
       );
       const outstanding = bill.totalAmount.sub(paid);
-      const paymentDecimal = new Prisma.Decimal(parsed.data.amount);
+      const paymentDecimal = parsed.data.amount ? new Prisma.Decimal(parsed.data.amount) : outstanding;
+      if (paymentDecimal.lessThanOrEqualTo(0)) return "unavailable" as const;
       if (paymentDecimal.greaterThan(outstanding)) return "exceeds" as const;
       const payment = await transaction.payment.create({
         data: {
@@ -516,9 +519,9 @@ export async function cancelBill(
   const admin = await requirePermission("BILLING", "DELETE");
   const validId = z.string().min(1).max(191).safeParse(billId);
   if (!validId.success) return { error: "This bill could not be found." };
-  const reason = z.string().trim().min(5, "Provide a cancellation reason.").max(500).safeParse(formData.get("reason"));
+  const reason = z.string().trim().max(500).safeParse(formData.get("reason") ?? "");
   if (!reason.success) {
-    return { error: "Provide a cancellation reason of 5 to 500 characters." };
+    return { error: "The cancellation reason must be 500 characters or fewer." };
   }
 
   try {
@@ -539,7 +542,7 @@ export async function cancelBill(
         data: {
           status: BillStatus.CANCELLED,
           cancelledAt: new Date(),
-          cancellationReason: reason.data,
+          cancellationReason: reason.data || null,
         },
       });
       await transaction.activityLog.create({
@@ -548,7 +551,7 @@ export async function cancelBill(
           action: "BILL_CANCELLED",
           targetType: "Bill",
           targetId: bill.id,
-          metadata: { billNumber: bill.billNumber, reason: reason.data },
+          metadata: { billNumber: bill.billNumber, reason: reason.data || null },
         },
       });
       return "cancelled" as const;

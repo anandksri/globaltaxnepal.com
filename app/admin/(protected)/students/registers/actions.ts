@@ -22,10 +22,10 @@ export async function saveRegister(
   const admin = await requireRegisterAccess(kind, id ? PermissionAction.EDIT : PermissionAction.CREATE);
   const validId = z.string().cuid().safeParse(id);
   if (id !== null && !validId.success) return { error: "Register not found." };
-  const title = z.string().trim().min(1).max(200).safeParse(formData.get("title"));
+  const title = z.string().trim().max(200).safeParse(formData.get("title"));
   const clientId = z.union([z.literal(""), z.string().cuid()]).safeParse(formData.get("clientId"));
-  if (!title.success || !clientId.success || (registerDefinitions[kind].clientRequired && !clientId.data)) {
-    return { error: "Enter a title and select a client when required." };
+  if (!title.success || !clientId.success) {
+    return { error: "The title or selected client is invalid." };
   }
   const rawData = formData.get("data");
   if (typeof rawData !== "string" || rawData.length > 200_000) {
@@ -72,10 +72,10 @@ export async function saveRegister(
       }
       const data = {
         kind,
-        title: title.data,
+        title: title.data || registerDefinitions[kind].title,
         clientId: selectedClient,
         data: parsed.data,
-        reportDate: kind === "staff-time" ? new Date(`${parsed.data.shift[0].date}T00:00:00.000Z`) : null,
+        reportDate: kind === "staff-time" && parsed.data.shift[0].date ? new Date(`${parsed.data.shift[0].date}T00:00:00.000Z`) : null,
       };
       const saved = id
         ? await tx.officeRegister.update({ where: { id }, data, select: { id: true } })

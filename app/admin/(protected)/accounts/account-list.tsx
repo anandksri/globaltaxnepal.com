@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus, Search } from "lucide-react";
 import { formatCurrency, moneyToCents } from "@/lib/admin/billing";
-import { formatBsDate } from "@/lib/admin/bikram-sambat";
+import { adDateToBsDate, formatBsDate } from "@/lib/admin/bikram-sambat";
 
 type AccountEntry = {
   id: string;
@@ -48,8 +48,8 @@ export function AccountList({
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (categoryId) params.set("category", categoryId);
-    if (from) params.set("from", from);
-    if (to) params.set("to", to);
+    if (from) params.set("from", adDateToBsDate(from));
+    if (to) params.set("to", adDateToBsDate(to));
     params.set("page", String(targetPage));
     return `${basePath}?${params.toString()}`;
   }
@@ -77,11 +77,11 @@ export function AccountList({
         </div>
         <div>
           <label className="form-label" htmlFor={`${type}-from`}>From</label>
-          <input className="form-control" defaultValue={from} id={`${type}-from`} name="from" placeholder="YYYY-MM-DD" type="text" />
+          <input className="form-control" defaultValue={adDateToBsDate(from)} id={`${type}-from`} name="from" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <div>
           <label className="form-label" htmlFor={`${type}-to`}>To</label>
-          <input className="form-control" defaultValue={to} id={`${type}-to`} name="to" placeholder="YYYY-MM-DD" type="text" />
+          <input className="form-control" defaultValue={adDateToBsDate(to)} id={`${type}-to`} name="to" placeholder="YYYY-MM-DD" type="text" />
         </div>
         <button className="button button-primary self-end" type="submit">
           <Search aria-hidden="true" className="size-4" strokeWidth={1.75} />

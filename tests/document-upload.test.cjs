@@ -94,6 +94,16 @@ test("uploads a 50 MB file in chunks and reconstructs it exactly", async () => {
   assert.equal(sessions.size, 0);
 });
 
+test("uploads with a blank title and category, using the file name and Other", async () => {
+  const { client, documents } = setup();
+  const data = form(new File(["%PDF-1.7"], "Invoice March.pdf", { type: "application/pdf" }));
+  data.set("title", "");
+  data.set("category", "");
+  await client.uploadDocument(data);
+  assert.equal(documents[0].title, "Invoice March");
+  assert.equal(documents[0].category, "OTHER");
+});
+
 test("rejects files over 50 MB before making a request", async () => {
   const { client, getRequests } = setup();
   await assert.rejects(client.uploadDocument(form(new File([Buffer.alloc(50 * 1024 * 1024 + 1)], "large.docx"))), /50 MB/);

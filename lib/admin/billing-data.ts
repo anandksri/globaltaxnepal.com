@@ -29,8 +29,8 @@ export function normalizeBillFilters(params: Record<string, string | string[] | 
     query: value("q").trim().slice(0, 100),
     clientId: value("client").trim().slice(0, 191),
     status: value("status"),
-    from: isDate(value("from")) ? value("from") : "",
-    to: isDate(value("to")) ? value("to") : "",
+    from: isDate(value("from")) ? normalizeDateInput(value("from")) : "",
+    to: isDate(value("to")) ? normalizeDateInput(value("to")) : "",
     page: Number.isSafeInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1,
   };
 }

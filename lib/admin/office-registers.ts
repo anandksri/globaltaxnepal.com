@@ -6,7 +6,6 @@ export type RegisterField = {
   label: string;
   type?: FieldType;
   options?: readonly string[];
-  required?: boolean;
 };
 export type RegisterSection = {
   key: string;
@@ -16,7 +15,6 @@ export type RegisterSection = {
 };
 export type RegisterDefinition = {
   title: string;
-  clientRequired: boolean;
   sections: readonly RegisterSection[];
 };
 
@@ -40,7 +38,7 @@ const tasks: RegisterSection = {
   label: "Work and follow-up tracking",
   repeat: true,
   fields: [
-    { key: "task", label: "Existing work / task", type: "task", required: true },
+    { key: "task", label: "Existing work / task", type: "task" },
     { key: "startDate", label: "Start date", type: "date" },
     { key: "startedBy", label: "Started by", type: "staff" },
     { key: "currentStage", label: "Current stage / progress" },
@@ -58,7 +56,7 @@ const ads: RegisterSection = {
   label: "Facebook ads order and response",
   repeat: true,
   fields: [
-    { key: "campaign", label: "Campaign / post", required: true },
+    { key: "campaign", label: "Campaign / post" },
     { key: "orderDate", label: "Order date", type: "date" },
     { key: "budget", label: "Budget (NPR)", type: "number" },
     { key: "duration", label: "Duration" },
@@ -72,7 +70,7 @@ const receivedDocuments: RegisterSection = {
   label: "Documents received from client",
   repeat: true,
   fields: [
-    { key: "document", label: "Existing document", type: "document", required: true },
+    { key: "document", label: "Existing document", type: "document" },
     { key: "quantity", label: "Quantity", type: "integer" },
     { key: "receivedDate", label: "Received date", type: "date" },
     { key: "receivedBy", label: "Received by", type: "staff" },
@@ -85,7 +83,7 @@ const actionPlan: RegisterSection = {
   label: "Follow-up and next action plan",
   repeat: true,
   fields: [
-    { key: "action", label: "Action / task", required: true },
+    { key: "action", label: "Action / task" },
     { key: "responsible", label: "Responsible staff", type: "staff" },
     { key: "date", label: "Target / follow-up date", type: "date" },
     { key: "status", label: "Status", type: "select", options: ["Pending", "In progress", "Completed"] },
@@ -109,7 +107,7 @@ const workTypes: RegisterSection = {
   label: "Work types / client categories",
   repeat: true,
   fields: [
-    { key: "type", label: "Work type", type: "select", required: true, options: ["PAN", "VAT", "Company", "OCR", "Tax clearance", "Training", "Consultancy", "Accounting / bookkeeping", "Other"] },
+    { key: "type", label: "Work type", type: "select", options: ["PAN", "VAT", "Company", "OCR", "Tax clearance", "Training", "Consultancy", "Accounting / bookkeeping", "Other"] },
     { key: "details", label: "Details / other work type" },
   ],
 };
@@ -129,7 +127,6 @@ const posting: RegisterSection = {
 export const registerDefinitions = {
   "client-follow-up": {
     title: "Client follow-up, ads order and work register",
-    clientRequired: true,
     sections: [
       { key: "period", label: "Register period", fields: [
         { key: "month", label: "Month" },
@@ -142,23 +139,21 @@ export const registerDefinitions = {
   },
   "client-tracking": {
     title: "Client tracking, follow-up and ads order register",
-    clientRequired: true,
     sections: [clientDetails, workTypes, tasks, ads, posting, receivedDocuments, actionPlan, approvals],
   },
   "file-movement": {
     title: "Client work tracking and file movement register",
-    clientRequired: true,
     sections: [
       clientDetails, workTypes, tasks, receivedDocuments,
       { key: "movements", label: "File movement / handover", repeat: true, fields: [
-        { key: "from", label: "From", type: "staff", required: true },
-        { key: "to", label: "To", type: "staff", required: true },
-        { key: "date", label: "Handover date", type: "date", required: true },
+        { key: "from", label: "From", type: "staff" },
+        { key: "to", label: "To", type: "staff" },
+        { key: "date", label: "Handover date", type: "date" },
         { key: "purpose", label: "Purpose / stage" },
         { key: "initial", label: "Sign / initial" },
       ] },
       { key: "portals", label: "Portal / user access details (no passwords)", repeat: true, fields: [
-        { key: "portal", label: "Portal / system", required: true },
+        { key: "portal", label: "Portal / system" },
         { key: "userId", label: "User ID / reference" },
         { key: "remarks", label: "Remarks" },
       ] },
@@ -170,19 +165,18 @@ export const registerDefinitions = {
   },
   "staff-time": {
     title: "Staff time card and daily work report",
-    clientRequired: false,
     sections: [
       { key: "shift", label: "Daily report details", fields: [
-        { key: "date", label: "Date", type: "date", required: true },
+        { key: "date", label: "Date", type: "date" },
         { key: "shift", label: "Shift", type: "select", options: ["Morning", "Day", "Full day"] },
         { key: "department", label: "Department" },
         { key: "notes", label: "Key notes / discussion", type: "textarea" },
       ] },
       { key: "entries", label: "Staff work and time", repeat: true, fields: [
-        { key: "staff", label: "Staff", type: "staff", required: true },
-        { key: "task", label: "Existing work / task", type: "task", required: true },
-        { key: "start", label: "Start time", type: "time", required: true },
-        { key: "end", label: "End time", type: "time", required: true },
+        { key: "staff", label: "Staff", type: "staff" },
+        { key: "task", label: "Existing work / task", type: "task" },
+        { key: "start", label: "Start time", type: "time" },
+        { key: "end", label: "End time", type: "time" },
         { key: "remarks", label: "Remarks" },
       ] },
       approvals,
@@ -203,8 +197,7 @@ export function validateRegisterData(kind: RegisterKind, input: unknown) {
   for (const section of definition.sections) {
     const fields: Record<string, z.ZodType> = {};
     for (const field of section.fields) {
-      let schema = z.string().trim().max(field.type === "textarea" ? 5000 : 200);
-      if (field.required) schema = schema.min(1, `${field.label} is required.`);
+      const schema = z.string().trim().max(field.type === "textarea" ? 5000 : 200);
       fields[field.key] = schema.refine((value) => {
         if (!value) return true;
         if (field.type === "date") return z.iso.date().safeParse(value).success;
@@ -228,7 +221,7 @@ export function validateRegisterData(kind: RegisterKind, input: unknown) {
   if (kind === "client-follow-up" && data.period[0].from && data.period[0].to && data.period[0].from > data.period[0].to) {
     return { success: false as const, error: "The register period end date must not be before its start date." };
   }
-  if (kind === "staff-time" && data.entries.some((entry) => entry.end <= entry.start)) {
+  if (kind === "staff-time" && data.entries.some((entry) => entry.start && entry.end && entry.end <= entry.start)) {
     return { success: false as const, error: "End time must be later than start time on the same day." };
   }
   return { success: true as const, data };
