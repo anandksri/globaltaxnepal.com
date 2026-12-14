@@ -37,7 +37,6 @@ type BillFormProps = {
   action: BillAction;
   clients: ClientOption[];
   currencyCode: string;
-  today: string;
   billNumber?: string;
   initial?: {
     clientId: string;
@@ -62,7 +61,6 @@ export function BillForm({
   action,
   clients,
   currencyCode,
-  today,
   billNumber,
   initial,
 }: BillFormProps) {

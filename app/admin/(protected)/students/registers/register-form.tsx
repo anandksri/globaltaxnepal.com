@@ -2,7 +2,8 @@
 
 import { startTransition, useActionState, useState } from "react";
 import { Plus, X } from "lucide-react";
-import { registerDefinitions, type RegisterData, type RegisterDefinition, type RegisterField, type RegisterKind } from "@/lib/admin/office-registers";
+import { adDateToBsDate, formatBsDateInput } from "@/lib/admin/bikram-sambat";
+import { convertRegisterDates, registerDefinitions, type RegisterData, type RegisterDefinition, type RegisterField, type RegisterKind } from "@/lib/admin/office-registers";
 import type { RegisterActionState } from "./actions";
 
 export type RegisterOptions = {
@@ -32,7 +33,7 @@ export function RegisterForm({
   const [clientId, setClientId] = useState(initial?.clientId ?? "");
   const [title, setTitle] = useState(initial?.title ?? "");
   const [data, setData] = useState<RegisterData>(() =>
-    initial?.data ?? Object.fromEntries(definition.sections.map((section) => [
+    (initial?.data ? convertRegisterDates(kind, initial.data, adDateToBsDate) : null) ?? Object.fromEntries(definition.sections.map((section) => [
       section.key,
       section.repeat ? [] : [emptyRow(section.fields)],
     ])),
@@ -128,14 +129,14 @@ export function RegisterForm({
                   {section.fields.map((field) => {
                     const id = `${section.key}-${index}-${field.key}`;
                     const value = row[field.key] ?? "";
-                    const update = (newValue: string) => setField(section.key, index, field.key, newValue);
+                    const update = (newValue: string) => setField(section.key, index, field.key, field.type === "date" ? formatBsDateInput(newValue) : newValue);
                     const choices = field.type === "staff" ? options.staff
                       : field.type === "task" ? options.tasks.filter((item) => !clientId || item.clientId === clientId)
                       : field.type === "document" ? options.documents.filter((item) => !clientId || item.clientId === clientId)
                       : field.type === "select" ? (field.options ?? []).map((option) => ({ id: option, label: option }))
                       : null;
                     return <div key={field.key}>
-                      <label className="form-label" htmlFor={id}>{field.label}</label>
+                      <label className="form-label" htmlFor={id}>{field.label}{field.type === "date" ? " (BS)" : ""}</label>
                       {choices ? (
                         <select className="form-control" id={id} onChange={(event) => update(event.target.value)} value={value}>
                           <option value="">Select</option>
@@ -144,7 +145,7 @@ export function RegisterForm({
                       ) : field.type === "textarea" ? (
                         <textarea className="form-control min-h-20" id={id} maxLength={5000} onChange={(event) => update(event.target.value)} value={value} />
                       ) : (
-                        <input className="form-control" id={id} maxLength={field.type === "text" || !field.type ? 200 : undefined} min={field.type === "number" || field.type === "integer" ? "0" : undefined} onChange={(event) => update(event.target.value)} step={field.type === "number" ? "0.01" : field.type === "integer" ? "1" : undefined} type={field.type === "integer" ? "number" : field.type ?? "text"} value={value} />
+                        <input className="form-control" id={id} maxLength={field.type === "text" || !field.type ? 200 : field.type === "date" ? 10 : undefined} placeholder={field.type === "date" ? "YYYY-MM-DD (BS)" : undefined} min={field.type === "number" || field.type === "integer" ? "0" : undefined} onChange={(event) => update(event.target.value)} step={field.type === "number" ? "0.01" : field.type === "integer" ? "1" : undefined} type={field.type === "integer" ? "number" : field.type === "date" ? "text" : field.type ?? "text"} value={value} />
                       )}
                     </div>;
                   })}

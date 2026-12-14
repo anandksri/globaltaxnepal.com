@@ -37,7 +37,6 @@ export default async function NewDetailsBillPage() {
           <DetailsBillForm
             action={createDetailsBill}
             clients={clients}
-            today={new Date().toISOString().slice(0, 10)}
           />
         </section>
     </div>

@@ -72,6 +72,18 @@ test("staff time requires valid same-day start and end times", () => {
   assert.equal(validateRegisterData("staff-time", data).success, false);
 });
 
+function loadBikramSambat() {
+  const file = path.join(__dirname, "../lib/admin/bikram-sambat.ts");
+  const code = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const module_ = new Module(file, module);
+  module_.filename = file;
+  module_.paths = Module._nodeModulePaths(path.dirname(file));
+  module_._compile(code, file);
+  return module_.exports;
+}
+
 function loadSaveAction(transaction) {
   const actionPath = path.join(__dirname, "../app/admin/(protected)/students/registers/actions.ts");
   const actionSource = fs.readFileSync(actionPath, "utf8");
@@ -85,6 +97,7 @@ function loadSaveAction(transaction) {
     "next/cache": { revalidatePath() {} },
     "next/navigation": { redirect: (url) => { throw new Error(`REDIRECT ${url}`); } },
     "@/lib/admin/office-registers": loaded.exports,
+    "@/lib/admin/bikram-sambat": loadBikramSambat(),
     "@/lib/prisma": { prisma: { $transaction: (callback) => callback(transaction) } },
     "./access": { requireRegisterAccess: async (...args) => { accessCalls.push(args); return { id: "c345678901234567890123456" }; } },
   };
@@ -113,11 +126,11 @@ function transactionMock({ taskCount = 1 } = {}) {
   return { tx, calls, recordId };
 }
 
-function clientRegisterForm() {
+function clientRegisterForm(startDate = "") {
   const data = emptyData("client-tracking");
   data.tasks.push({
     task: "c123456789012345678901234",
-    startDate: "",
+    startDate,
     startedBy: "",
     currentStage: "",
     currentFileWith: "",
@@ -193,4 +206,63 @@ test("staff time still rejects an end time that is not after a given start time"
   const data = emptyData("staff-time");
   data.entries.push({ staff: "", task: "", start: "10:00", end: "09:00", remarks: "" });
   assert.equal(validateRegisterData("staff-time", data).success, false);
+});
+
+test("register dates are entered in BS and stored in AD", async () => {
+  const { tx, calls } = transactionMock();
+  const { save } = loadSaveAction(tx);
+  await assert.rejects(save(null, {}, clientRegisterForm("2083-08-15")), /REDIRECT/);
+  const stored = calls.find(([name]) => name === "create")[1].data.data;
+  assert.equal(stored.tasks[0].startDate, "2026-11-30");
+});
+
+test("a register date that is not a valid BS date is rejected, never read as AD", async () => {
+  const { tx, calls } = transactionMock();
+  const { save } = loadSaveAction(tx);
+  for (const bad of ["2083-14-01", "2101-01-01", "30/11/2026", "2083-08-45"]) {
+    const result = await save(null, {}, clientRegisterForm(bad));
+    assert.match(result.error, /valid start date/i, bad);
+  }
+  assert.equal(calls.some(([name]) => name === "create"), false);
+});
+
+test("register dates convert both ways without loss", () => {
+  const bikram = loadBikramSambat();
+  const data = emptyData("client-tracking");
+  data.tasks.push({ task: "", startDate: "2026-11-30", startedBy: "", currentStage: "", currentFileWith: "", targetDate: "", followUpDate: "", discussion: "", nextFollowUp: "", remarks: "" });
+  const bs = loaded.exports.convertRegisterDates("client-tracking", data, bikram.adDateToBsDate);
+  assert.equal(bs.tasks[0].startDate, "2083-08-15");
+  assert.equal(bs.tasks[0].task, "");
+  const ad = loaded.exports.convertRegisterDates("client-tracking", bs, bikram.normalizeDateInput);
+  assert.equal(ad.tasks[0].startDate, "2026-11-30");
+  assert.equal(data.tasks[0].startDate, "2026-11-30", "the input is not mutated");
+  assert.equal(loaded.exports.convertRegisterDates("client-tracking", null, bikram.adDateToBsDate), null);
+});
+
+test("the register form shows stored AD dates as BS in text inputs, never the AD date picker", () => {
+  const React = require("react");
+  const { renderToStaticMarkup } = require("react-dom/server");
+  const file = path.join(__dirname, "../app/admin/(protected)/students/registers/register-form.tsx");
+  const code = ts.transpileModule(fs.readFileSync(file, "utf8"), {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
+  }).outputText;
+  const form = new Module(file, module);
+  form.filename = file;
+  form.paths = Module._nodeModulePaths(path.dirname(file));
+  form.require = (id) => id === "@/lib/admin/office-registers" ? loaded.exports
+    : id === "@/lib/admin/bikram-sambat" ? loadBikramSambat()
+    : Module.prototype.require.call(form, id);
+  form._compile(code, file);
+  const data = emptyData("client-tracking");
+  data.tasks.push({ task: "", startDate: "2026-11-30", startedBy: "", currentStage: "", currentFileWith: "", targetDate: "", followUpDate: "", discussion: "", nextFollowUp: "", remarks: "" });
+  const html = renderToStaticMarkup(React.createElement(form.exports.RegisterForm, {
+    kind: "client-tracking",
+    action: async () => ({}),
+    options: { clients: [], staff: [], tasks: [], documents: [] },
+    initial: { title: "t", clientId: "", data },
+  }));
+  assert.match(html, /value="2083-08-15"/);
+  assert.doesNotMatch(html, /type="date"/);
+  assert.doesNotMatch(html, /value="2026-11-30"/);
+  assert.match(html, /Start date \(BS\)/);
 });

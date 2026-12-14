@@ -36,7 +36,6 @@ export default async function NewBillPage() {
       select: { currencyCode: true },
     }),
   ]);
-  const today = new Date().toISOString().slice(0, 10);
 
   return (
     <div className="mx-auto max-w-6xl space-y-5">
@@ -48,7 +47,6 @@ export default async function NewBillPage() {
             action={createBill}
             clients={clients}
             currencyCode={settings?.currencyCode ?? "NPR"}
-            today={today}
           />
         </section>
     </div>

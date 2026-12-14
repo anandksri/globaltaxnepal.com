@@ -44,7 +44,6 @@ export default async function EditDetailsBillPage({
             workDescription: data.bill.workDescription ?? data.bill.notes ?? "",
             paymentStatus: data.bill.paymentStatus === "PAID" ? "PAID" : "PENDING",
           }}
-          today={new Date().toISOString().slice(0, 10)}
         />
       </section>
     </div>

@@ -89,7 +89,7 @@ export default async function RegisterDetailsPage({ params }: { params: Promise<
             return <div className="min-w-0" key={field.key}>
               <p className="text-xs font-medium text-text-secondary">{field.label}</p>
               <p className="mt-1 break-words whitespace-pre-wrap text-sm text-text">
-                {href && value && option ? <Link className="text-secondary" href={href}>{option.label}</Link> : option?.label ?? (value || "—")}
+                {href && value && option ? <Link className="text-secondary" href={href}>{option.label}</Link> : option?.label ?? (field.type === "date" ? formatBsDate(value) : value || "—")}
               </p>
             </div>;
           })}

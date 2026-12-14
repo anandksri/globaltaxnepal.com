@@ -55,7 +55,6 @@ export default async function EditBillPage({
               rate: item.rate.toFixed(2),
             })),
           }}
-          today={new Date().toISOString().slice(0, 10)}
         />
       </section>
     </div>

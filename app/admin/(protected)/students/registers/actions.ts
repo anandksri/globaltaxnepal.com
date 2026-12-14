@@ -4,7 +4,8 @@ import { PermissionAction } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { isRegisterKind, registerDefinitions, validateRegisterData, type RegisterDefinition } from "@/lib/admin/office-registers";
+import { convertRegisterDates, isRegisterKind, registerDefinitions, validateRegisterData, type RegisterDefinition } from "@/lib/admin/office-registers";
+import { normalizeDateInput } from "@/lib/admin/bikram-sambat";
 import { prisma } from "@/lib/prisma";
 import { requireRegisterAccess } from "./access";
 
@@ -38,7 +39,8 @@ export async function saveRegister(
     if (!(error instanceof SyntaxError)) throw error;
     return { error: "Register data is invalid." };
   }
-  const parsed = validateRegisterData(kind, input);
+  // Dates arrive in BS and are stored in AD.
+  const parsed = validateRegisterData(kind, convertRegisterDates(kind, input, normalizeDateInput));
   if (!parsed.success) return { error: parsed.error };
 
   const references = { staff: new Set<string>(), task: new Set<string>(), document: new Set<string>() };

@@ -37,13 +37,11 @@ type DetailsInitial = {
 export function DetailsBillForm({
   action,
   clients,
-  today,
   billNumber,
   initial,
 }: {
   action: BoundAction;
   clients: ClientOption[];
-  today: string;
   billNumber?: string;
   initial?: DetailsInitial;
 }) {

@@ -187,6 +187,30 @@ export const registerDefinitions = {
 export type RegisterKind = keyof typeof registerDefinitions;
 export type RegisterData = Record<string, Array<Record<string, string>>>;
 
+// Applies a calendar converter to every date field of a register payload. Registers are stored
+// in AD but entered and shown in BS, so the form and the save action convert at the edges.
+export function convertRegisterDates<T>(kind: RegisterKind, input: T, convert: (value: string) => string): T {
+  if (!input || typeof input !== "object") return input;
+  const definition: RegisterDefinition = registerDefinitions[kind];
+  const source = input as Record<string, unknown>;
+  const result: Record<string, unknown> = { ...source };
+  for (const section of definition.sections) {
+    const rows = source[section.key];
+    if (!Array.isArray(rows)) continue;
+    result[section.key] = rows.map((row) => {
+      if (!row || typeof row !== "object") return row;
+      const copy: Record<string, unknown> = { ...(row as Record<string, unknown>) };
+      for (const field of section.fields) {
+        if (field.type === "date" && typeof copy[field.key] === "string") {
+          copy[field.key] = convert(copy[field.key] as string);
+        }
+      }
+      return copy;
+    });
+  }
+  return result as T;
+}
+
 export function isRegisterKind(value: string): value is RegisterKind {
   return Object.hasOwn(registerDefinitions, value);
 }
