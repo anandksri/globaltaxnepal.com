@@ -82,6 +82,16 @@ function form(file) {
   return data;
 }
 
+function multiForm(files) {
+  const data = new FormData();
+  data.set("title", "Test");
+  data.set("category", "OTHER");
+  data.set("clientId", "");
+  data.set("description", "");
+  for (const file of files) data.append("file", file);
+  return data;
+}
+
 test("uploads a 50 MB file in chunks and reconstructs it exactly", async () => {
   const { client, documents, sessions, getRequests } = setup();
   const content = Buffer.alloc(50 * 1024 * 1024, 0x5a);
@@ -104,10 +114,50 @@ test("uploads with a blank title and category, using the file name and Other", a
   assert.equal(documents[0].category, "OTHER");
 });
 
-test("rejects files over 50 MB before making a request", async () => {
+test("rejects files over 500 MB before making a request", async () => {
   const { client, getRequests } = setup();
-  await assert.rejects(client.uploadDocument(form(new File([Buffer.alloc(50 * 1024 * 1024 + 1)], "large.docx"))), /50 MB/);
+  await assert.rejects(client.uploadDocument(form(new File([Buffer.alloc(500 * 1024 * 1024 + 1)], "large.docx"))), /500 MB/);
   assert.equal(getRequests(), 0);
+});
+
+test("uploads several files selected at once, each as its own document named after its file", async () => {
+  const { client, documents } = setup();
+  const ids = await client.uploadDocuments(multiForm([
+    new File(["%PDF-1.7"], "Invoice March.pdf", { type: "application/pdf" }),
+    new File(["%PDF-1.7"], "Invoice April.pdf", { type: "application/pdf" }),
+  ]));
+  assert.equal(ids.length, 2);
+  assert.equal(documents.length, 2);
+  assert.equal(documents[0].title, "Invoice March");
+  assert.equal(documents[1].title, "Invoice April");
+  assert.equal(documents[0].category, "OTHER");
+  assert.equal(documents[1].category, "OTHER");
+});
+
+test("reports progress while uploading multiple files", async () => {
+  const { client } = setup();
+  const calls = [];
+  await client.uploadDocuments(multiForm([
+    new File(["a"], "one.txt"),
+    new File(["b"], "two.txt"),
+  ]), (completed, total, fileName) => calls.push([completed, total, fileName]));
+  assert.deepEqual(calls, [
+    [0, 2, "one.txt"],
+    [1, 2, "two.txt"],
+    [2, 2, ""],
+  ]);
+});
+
+test("rejects a batch with more than 25 files", async () => {
+  const { client, getRequests } = setup();
+  const files = Array.from({ length: 26 }, (_, index) => new File(["x"], `file-${index}.txt`));
+  await assert.rejects(client.uploadDocuments(multiForm(files)), /no more than 25 files/);
+  assert.equal(getRequests(), 0);
+});
+
+test("rejects an empty batch", async () => {
+  const { client } = setup();
+  await assert.rejects(client.uploadDocuments(multiForm([])), /at least one document file/);
 });
 
 test("keeps verified PDF previews and treats spoofed or active files as downloads", async () => {

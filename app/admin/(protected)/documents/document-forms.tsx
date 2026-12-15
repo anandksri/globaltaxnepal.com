@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
-import { uploadDocument } from "@/lib/admin/document-upload";
+import { documentBatchLimit, uploadDocuments } from "@/lib/admin/document-upload";
 import type { DocumentActionState } from "./actions";
 
 type CategoryOption = { value: string; label: string };
@@ -30,13 +30,22 @@ export function DocumentUploadForm({
   const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
+  const [progress, setProgress] = useState("");
+  const [fileCount, setFileCount] = useState(0);
 
   async function submit(formData: FormData) {
     setPending(true);
     setError("");
+    setProgress("");
     try {
-      const id = await uploadDocument(formData);
-      router.push(`/admin/documents/${id}`);
+      const ids = await uploadDocuments(formData, (completed, total, fileName) => {
+        setProgress(
+          completed < total
+            ? `Uploading file ${completed + 1} of ${total}: ${fileName}…`
+            : `Uploaded ${total} ${total === 1 ? "file" : "files"}.`,
+        );
+      });
+      router.push(ids.length === 1 ? `/admin/documents/${ids[0]}` : "/admin/documents");
       router.refresh();
     } catch (error) {
       setError(error instanceof Error ? error.message : "The upload could not be completed. Check your connection and try again.");
@@ -48,16 +57,24 @@ export function DocumentUploadForm({
   return (
     <form action={submit} className="space-y-5">
       {error && <p className="border border-error/30 bg-error/5 px-4 py-3 text-sm text-error" role="alert">{error}</p>}
-      <MetadataFields categories={categories} clients={clients} />
+      {pending && progress && <p className="border border-border bg-background px-4 py-3 text-sm text-text-secondary" role="status">{progress}</p>}
+      <MetadataFields categories={categories} clients={clients} titleDisabled={fileCount > 1} />
       <div>
-        <label className="form-label" htmlFor="document-file">File <span className="font-normal text-text-secondary">(any file type; up to 50 MB)</span></label>
+        <label className="form-label" htmlFor="document-file">
+          Files <span className="font-normal text-text-secondary">(any file type; up to 500 MB each, {documentBatchLimit} files at a time)</span>
+        </label>
         <input
           className="form-control file:mr-3 file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
           id="document-file"
+          multiple
           name="file"
+          onChange={(event) => setFileCount(event.target.files?.length ?? 0)}
           required
           type="file"
         />
+        {fileCount > 1 && (
+          <p className="form-hint">{fileCount} files selected. Each will be saved as its own document using its file name as the title.</p>
+        )}
       </div>
       <div className="flex justify-end border-t border-border pt-4">
         <button className="button button-primary" disabled={pending} type="submit">{pending ? "Uploading…" : "Upload document"}</button>
@@ -94,11 +111,13 @@ function MetadataFields({
   clients,
   initial,
   fieldErrors = {},
+  titleDisabled = false,
 }: {
   categories: readonly CategoryOption[];
   clients: ClientOption[];
   initial?: DocumentValues;
   fieldErrors?: Record<string, string>;
+  titleDisabled?: boolean;
 }) {
   const [title, setTitle] = useState(initial?.title ?? "");
   const [category, setCategory] = useState(initial?.category ?? "");
@@ -107,8 +126,13 @@ function MetadataFields({
   return (
     <div className="grid gap-4 sm:grid-cols-2">
       <div>
-        <label className="form-label" htmlFor="document-title">Document title <span className="font-normal text-text-secondary">(optional, defaults to the file name)</span></label>
-        <input className="form-control" id="document-title" maxLength={200} name="title" onChange={(event) => setTitle(event.target.value)} value={title} />
+        <label className="form-label" htmlFor="document-title">
+          Document title{" "}
+          <span className="font-normal text-text-secondary">
+            {titleDisabled ? "(ignored when uploading multiple files; each uses its file name)" : "(optional, defaults to the file name)"}
+          </span>
+        </label>
+        <input className="form-control" disabled={titleDisabled} id="document-title" maxLength={200} name="title" onChange={(event) => setTitle(event.target.value)} value={titleDisabled ? "" : title} />
         {fieldErrors.title && <p className="form-hint form-hint-error">{fieldErrors.title}</p>}
       </div>
       <div>

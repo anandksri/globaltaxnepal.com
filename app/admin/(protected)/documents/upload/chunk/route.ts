@@ -43,7 +43,7 @@ export async function POST(request: NextRequest) {
     ["uploadId", "index", "size", "title", "category", "clientId", "description"].map((key) => [key, formData.get(key)]),
   ));
   if (!parsed.success) {
-    return NextResponse.json({ error: "The document details or file size are invalid. The maximum file size is 50 MB." }, { status: 400 });
+    return NextResponse.json({ error: "The document details or file size are invalid. The maximum file size is 500 MB." }, { status: 400 });
   }
   const { uploadId, index, size, title, category, clientId, description } = parsed.data;
   const totalChunks = Math.ceil(size / documentChunkSize);
