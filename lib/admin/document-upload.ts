@@ -1,6 +1,7 @@
 export const documentUploadLimit = 500 * 1024 * 1024;
 export const documentChunkSize = 3 * 1024 * 1024;
-export const documentBatchLimit = 25;
+// High enough to cover whole folders (including nested subfolders) selected at once.
+export const documentBatchLimit = 200;
 
 type DocumentMetadata = { title: string; category: string; clientId: string; description: string };
 

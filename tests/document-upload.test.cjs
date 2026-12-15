@@ -148,10 +148,10 @@ test("reports progress while uploading multiple files", async () => {
   ]);
 });
 
-test("rejects a batch with more than 25 files", async () => {
+test("rejects a batch with more than 200 files", async () => {
   const { client, getRequests } = setup();
-  const files = Array.from({ length: 26 }, (_, index) => new File(["x"], `file-${index}.txt`));
-  await assert.rejects(client.uploadDocuments(multiForm(files)), /no more than 25 files/);
+  const files = Array.from({ length: 201 }, (_, index) => new File(["x"], `file-${index}.txt`));
+  await assert.rejects(client.uploadDocuments(multiForm(files)), /no more than 200 files/);
   assert.equal(getRequests(), 0);
 });
 

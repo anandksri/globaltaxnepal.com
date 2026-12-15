@@ -101,6 +101,9 @@ export function DocumentUploadForm({
         <span className="form-label">
           Files <span className="font-normal text-text-secondary">(any file type; up to 500 MB each, {documentBatchLimit} files at a time)</span>
         </span>
+        <p className="form-hint mb-2">
+          "Add folder" uploads every file inside the chosen folder, including subfolders. Use "Add files" or "Add folder" again to queue more folders before uploading them all together.
+        </p>
         <div className="flex flex-wrap gap-2">
           <button className="button button-secondary" onClick={() => filesInputRef.current?.click()} type="button">Add files</button>
           <button className="button button-secondary" onClick={() => folderInputRef.current?.click()} type="button">Add folder</button>
