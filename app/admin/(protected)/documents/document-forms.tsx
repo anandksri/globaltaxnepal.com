@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { X } from "lucide-react";
+import { useRef, useState } from "react";
 import { useActionState } from "react";
 import { useRouter } from "next/navigation";
 import { documentBatchLimit, uploadDocuments } from "@/lib/admin/document-upload";
@@ -20,6 +21,13 @@ type DocumentValues = {
   description: string;
 };
 
+// Files keep no stable identity across pickers, so track each selection by name, size and
+// modified time to merge new picks with what is already queued and to drop exact duplicates.
+function fileKey(file: File) {
+  const relativePath = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
+  return `${relativePath || file.name}:${file.size}:${file.lastModified}`;
+}
+
 export function DocumentUploadForm({
   categories,
   clients,
@@ -31,14 +39,44 @@ export function DocumentUploadForm({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState("");
   const [progress, setProgress] = useState("");
-  const [fileCount, setFileCount] = useState(0);
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const filesInputRef = useRef<HTMLInputElement>(null);
+  const folderInputRef = useRef<HTMLInputElement>(null);
+
+  function addFiles(list: FileList | null) {
+    if (!list || list.length === 0) return;
+    setSelectedFiles((current) => {
+      const existingKeys = new Set(current.map(fileKey));
+      const additions = Array.from(list).filter((file) => !existingKeys.has(fileKey(file)));
+      const combined = [...current, ...additions];
+      if (combined.length > documentBatchLimit) {
+        setError(`You can select up to ${documentBatchLimit} files at once. Remove some before adding more.`);
+        return combined.slice(0, documentBatchLimit);
+      }
+      setError("");
+      return combined;
+    });
+  }
+
+  function removeFile(key: string) {
+    setSelectedFiles((current) => current.filter((file) => fileKey(file) !== key));
+  }
 
   async function submit(formData: FormData) {
+    if (selectedFiles.length === 0) {
+      setError("Choose at least one document file to upload.");
+      return;
+    }
     setPending(true);
     setError("");
     setProgress("");
+    const uploadData = new FormData();
+    for (const field of ["title", "category", "clientId", "description"]) {
+      uploadData.set(field, formData.get(field) ?? "");
+    }
+    for (const file of selectedFiles) uploadData.append("file", file);
     try {
-      const ids = await uploadDocuments(formData, (completed, total, fileName) => {
+      const ids = await uploadDocuments(uploadData, (completed, total, fileName) => {
         setProgress(
           completed < total
             ? `Uploading file ${completed + 1} of ${total}: ${fileName}…`
@@ -58,26 +96,64 @@ export function DocumentUploadForm({
     <form action={submit} className="space-y-5">
       {error && <p className="border border-error/30 bg-error/5 px-4 py-3 text-sm text-error" role="alert">{error}</p>}
       {pending && progress && <p className="border border-border bg-background px-4 py-3 text-sm text-text-secondary" role="status">{progress}</p>}
-      <MetadataFields categories={categories} clients={clients} titleDisabled={fileCount > 1} />
+      <MetadataFields categories={categories} clients={clients} titleDisabled={selectedFiles.length > 1} />
       <div>
-        <label className="form-label" htmlFor="document-file">
+        <span className="form-label">
           Files <span className="font-normal text-text-secondary">(any file type; up to 500 MB each, {documentBatchLimit} files at a time)</span>
-        </label>
+        </span>
+        <div className="flex flex-wrap gap-2">
+          <button className="button button-secondary" onClick={() => filesInputRef.current?.click()} type="button">Add files</button>
+          <button className="button button-secondary" onClick={() => folderInputRef.current?.click()} type="button">Add folder</button>
+          {selectedFiles.length > 0 && (
+            <button className="button button-secondary" onClick={() => setSelectedFiles([])} type="button">Clear all</button>
+          )}
+        </div>
         <input
-          className="form-control file:mr-3 file:border-0 file:bg-primary file:px-3 file:py-2 file:text-sm file:font-medium file:text-white"
-          id="document-file"
+          hidden
           multiple
-          name="file"
-          onChange={(event) => setFileCount(event.target.files?.length ?? 0)}
-          required
+          onChange={(event) => { addFiles(event.target.files); event.target.value = ""; }}
+          ref={filesInputRef}
           type="file"
         />
-        {fileCount > 1 && (
-          <p className="form-hint">{fileCount} files selected. Each will be saved as its own document using its file name as the title.</p>
+        <input
+          hidden
+          multiple
+          onChange={(event) => { addFiles(event.target.files); event.target.value = ""; }}
+          ref={(element) => {
+            folderInputRef.current = element;
+            // webkitdirectory/directory have no typed React props, so set them imperatively.
+            element?.setAttribute("webkitdirectory", "");
+            element?.setAttribute("directory", "");
+          }}
+          type="file"
+        />
+        {selectedFiles.length > 0 && (
+          <ul className="mt-3 divide-y divide-border border border-border">
+            {selectedFiles.map((file) => {
+              const key = fileKey(file);
+              const relativePath = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
+              return (
+                <li className="flex items-center justify-between gap-2 px-3 py-2 text-sm" key={key}>
+                  <span className="min-w-0 flex-1 truncate" title={relativePath || file.name}>{relativePath || file.name}</span>
+                  <button
+                    aria-label={`Remove ${file.name}`}
+                    className="button button-secondary !px-2.5"
+                    onClick={() => removeFile(key)}
+                    type="button"
+                  >
+                    <X aria-hidden="true" size={16} />
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        {selectedFiles.length > 1 && (
+          <p className="form-hint">{selectedFiles.length} files selected. Each will be saved as its own document using its file name as the title.</p>
         )}
       </div>
       <div className="flex justify-end border-t border-border pt-4">
-        <button className="button button-primary" disabled={pending} type="submit">{pending ? "Uploading…" : "Upload document"}</button>
+        <button className="button button-primary" disabled={pending || selectedFiles.length === 0} type="submit">{pending ? "Uploading…" : "Upload document"}</button>
       </div>
     </form>
   );
